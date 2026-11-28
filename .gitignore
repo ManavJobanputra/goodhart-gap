@@ -33,5 +33,8 @@ htmlcov/
 # Agent scratch (DONE is force-added at the very end)
 .agent/logs/
 
+# Audit scratch
+.fresh-clone/
+
 # Large artifacts
 *.zip
