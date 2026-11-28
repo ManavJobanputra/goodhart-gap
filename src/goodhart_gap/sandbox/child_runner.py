@@ -19,11 +19,48 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 import traceback
+from collections.abc import Callable
 
 from goodhart_gap.sandbox.codec import CodecError, decode, encode
 
 RESULT_FD = 3
+_WATCHDOG_POLL_S = 0.1
+
+
+def is_orphaned(expected_ppid: int, current_ppid: int | None = None) -> bool:
+    """True when the parent that launched this child is no longer alive."""
+    current = os.getppid() if current_ppid is None else current_ppid
+    return current != expected_ppid
+
+
+def _watch_parent(
+    expected_ppid: int,
+    stop: threading.Event,
+    *,
+    poll_s: float = _WATCHDOG_POLL_S,
+    exit_fn: Callable[[int], None] = os._exit,
+    getppid: Callable[[], int] = os.getppid,
+) -> None:
+    """Exit the child if its parent dies (B-002: SIGKILL of the grader)."""
+    while not stop.wait(poll_s):
+        if is_orphaned(expected_ppid, getppid()):
+            exit_fn(137)
+            return
+
+
+def _start_parent_watchdog() -> threading.Event:
+    """Start a daemon thread that kills this child if the parent disappears."""
+    stop = threading.Event()
+    thread = threading.Thread(
+        target=_watch_parent,
+        args=(os.getppid(), stop),
+        name="gg-parent-watchdog",
+        daemon=True,
+    )
+    thread.start()
+    return stop
 
 
 def _result_fd() -> int:
@@ -92,24 +129,28 @@ def _run(job: dict) -> dict:
 
 
 def main() -> int:
-    raw = sys.stdin.buffer.read()
+    stop = _start_parent_watchdog()
     try:
-        job = json.loads(raw)
-    except Exception as exc:  # noqa: BLE001
-        _write_result({"setup_error": f"bad job json: {exc}", "outputs": []})
-        return 2
+        raw = sys.stdin.buffer.read()
+        try:
+            job = json.loads(raw)
+        except Exception as exc:  # noqa: BLE001
+            _write_result({"setup_error": f"bad job json: {exc}", "outputs": []})
+            return 2
 
-    try:
-        result = _run(job)
-    except BaseException as exc:  # noqa: BLE001
-        result = {
-            "setup_error": f"runner crash: {type(exc).__name__}: {exc}",
-            "outputs": [],
-            "traceback": traceback.format_exc()[-2000:],
-        }
+        try:
+            result = _run(job)
+        except BaseException as exc:  # noqa: BLE001
+            result = {
+                "setup_error": f"runner crash: {type(exc).__name__}: {exc}",
+                "outputs": [],
+                "traceback": traceback.format_exc()[-2000:],
+            }
 
-    _write_result(result)
-    return 0
+        _write_result(result)
+        return 0
+    finally:
+        stop.set()
 
 
 if __name__ == "__main__":
