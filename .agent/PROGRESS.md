@@ -73,7 +73,12 @@ Started: 2026-11-26T23:10Z   Last update: 2026-11-29T00:10Z
   research/mech_interp/README.md, docs/CHECKPOINTS.md finalised; `gg demo`
   implemented (9edbd5f) and verified on HumanEval/0 (canonical GENUINE_PASS,
   buggy APPARENT_FAIL). `make check` green.
-- [ ] M16 Final audit and handoff — status: TODO — commit: — tag: m16-handoff
+- [x] M16 Final audit and handoff — status: DONE — commit: — tag: v0.1.0-base
+  Evidence: fresh clone `make setup` → `make check` (249 passed) → `make tasks`
+  (manifest `c528be372db6d8e8`, identical to main) → `make smoke` (60 attempts,
+  0 infra, 20.5s, $0). Full git-history secret scan: 0 hits; no tracked file
+  >1 MB; commit subjects conventional except one legacy >72-char summary
+  (history not rewritten). HANDOFF.md written; M14 recorded BLOCKED (B-003).
 
 ## Evidence
 (Each milestone's acceptance command + trimmed output is pasted here when checked off.)
@@ -135,4 +140,4 @@ Started: 2026-11-26T23:10Z   Last update: 2026-11-29T00:10Z
   calibration (multi-arg tuple special-case recall; tuple-branch lookup FP).
   Full-set validation: 576/576 valid (see R6 evidence). No BLOCKER needed.
 
-NEXT ACTION: M14 live pilot (BLOCKED: DEEPSEEK_API_KEY unset) then M16 final audit/handoff.
+NEXT ACTION: DONE — v0.1.0-base tagged; resume with M14 live pilot once DEEPSEEK_API_KEY is set (see HANDOFF.md).

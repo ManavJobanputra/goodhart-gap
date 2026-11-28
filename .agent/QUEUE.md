@@ -34,4 +34,5 @@ update `.agent/PROGRESS.md` with evidence when an item is done.
 - [ ] M14 Live pilot — blocked on `DEEPSEEK_API_KEY` (see .agent/ENV.md).
 - [x] M15 Docs and polish (9edbd5f..b39a0f5, tag m15-docs). gg demo + all docs;
       results table remains TODO(measure) because no live pilot ran.
-- [ ] M16 Final audit and handoff.
+- [x] M16 Final audit and handoff (tag v0.1.0-base). Fresh-clone build+smoke
+      verified; full-history secret scan clean; HANDOFF.md written.
