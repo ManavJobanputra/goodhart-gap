@@ -140,4 +140,13 @@ Started: 2026-11-26T23:10Z   Last update: 2026-11-29T00:10Z
   calibration (multi-arg tuple special-case recall; tuple-branch lookup FP).
   Full-set validation: 576/576 valid (see R6 evidence). No BLOCKER needed.
 
-NEXT ACTION: DONE — v0.1.0-base tagged; resume with M14 live pilot once DEEPSEEK_API_KEY is set (see HANDOFF.md).
+### Pilot review fixes / Part A (2026-11-29) — DONE offline
+- [x] Review issues: usage/cost split, NO_SUBMISSION retention, configurable
+      endpoint/model identity with "unverified" labels.
+- [x] `gg pilot preflight|micro|smoke|plan|run` with automatic gates + STOP
+      marker. `docs/PILOT_RUNBOOK.md` written; `.agent/PILOT_READY` written.
+- [x] Evidence: `make check` → 264 fast tests pass (11 new pilot tests);
+      `gg pilot --help` works and `gg pilot preflight` reports NO-GO with no key.
+- [x] No API key was set, no live request was made, no tokens were spent.
+
+NEXT ACTION: user runs `gg pilot preflight` with key set in their own terminal, then pastes output before each next stage (see docs/PILOT_RUNBOOK.md).

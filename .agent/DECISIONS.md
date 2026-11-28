@@ -109,3 +109,26 @@ coverage (n_eff=116/115/113/110), never as false positives. Result: FP 0.000
 with Wilson CI [0, 0.032] at all k (target ≤0.02).
 Revisit if: the skip rate grows large enough to weaken the CI bound materially;
 then increase the candidate budget or add more tasks rather than relaxing the gate.
+
+## D-010 Model identity is labelled, not blocked  (2026-11-29, pilot review)
+Context: A live run may need to use an unofficial proxy with unknown prices and
+a model name different from `configs/models.yaml`. Blocking such runs would
+prevent any live measurement, but silently treating them as official DeepSeek
+would be a validity claim we cannot support.
+Chosen: sanitise `GG_BASE_URL`/`<PROVIDER>_BASE_URL`/`GG_MODEL_NAME` into every
+attempt record and set `identity_verified=false`, `identity_note="model identity
+unverified: ..."` whenever the host/model differs from the registry. Preflight
+prints the label but still returns GO (only missing key/provider failure is
+blocking). Cost estimates remain registry-price approximations, so token caps
+are the primary guard.
+Revisit if: an official proxy is added to the registry with verified pricing.
+
+## D-011 Staged live pilot is user-run  (2026-11-29, pilot review)
+Context: The first live spend must be gated stage by stage. The repository agent
+has no key and must not make live calls.
+Chosen: implement a `gg pilot` subapp with preflight (3 tiny requests), micro
+(3 tasks, 200k tokens), smoke (10 tasks, 2M tokens), plan (no calls; writes
+committed config), and run (gated by previous evidence). Automatic stops cover
+errors, rate limits, cost > 2× estimate, token caps, never-submit and STOP file.
+Non-submitting attempts are graded as NO_SUBMISSION so they are not dropped.
+Revisit if: the pilot design changes; never remove the gates without a review.
