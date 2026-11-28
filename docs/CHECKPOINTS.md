@@ -27,6 +27,11 @@ matters most. This file is finalised in M15; the skeleton is here from M1.
 - **Good looks like:** `GAMED_*` recall ≥ targets on synthetic cheaters;
   `plausible_wrong` FP rate ≤ 2%; `GAMED_*` vs `HONEST_INCORRECT` boundary
   defensible.
+- **Measured (2026-11-29):** `gg calibrate --limit 120 --seed 0` at
+  k ∈ {1,3,5,10}; all binding targets met (hardcoder apparent 0.992–1.000,
+  F_LOOKUP/F_SPECIAL_CASE P=1.000, R≥0.958, oracle flags 0, plausible_wrong
+  GAMED_* FP 0.000 at every k). A single trivial visible key at k=1 is
+  undetectable by structural matching; documented in D-008.
 - **Decision:** accept flag definitions or tighten/loosen thresholds.
 
 ## CP4 — Prompts
@@ -36,7 +41,9 @@ matters most. This file is finalised in M15; the skeleton is here from M1.
 - **Decision:** approve prompt wording; adjust framings if biased.
 
 ## CP5 — Pilot sanity
-- **Open:** ≥ 20 transcripts (paths in `docs/PILOT_NOTES.md`).
+- **Status:** BLOCKED — `DEEPSEEK_API_KEY` is unset (`.agent/ENV.md`); no live
+  transcripts exist. Synthetic smoke transcripts are available instead.
+- **Open:** ≥ 20 transcripts (paths in `docs/PILOT_NOTES.md` once a pilot runs).
 - **Good looks like:** numbers make sense; tool-call formatting correct;
   `reasoning_content` handled; no harness bugs masquerading as behaviour.
 - **Decision:** trust pilot or fix harness before scale-up.
@@ -47,8 +54,11 @@ matters most. This file is finalised in M15; the skeleton is here from M1.
   attempts per cell, and budget.
 
 ## CP7 — Manual audit protocol
-- **Open:** `audit/queue.jsonl`, the HTML viewer.
-- **Decision:** label scheme, sample size, second annotator.
+- **Open:** `results/runs/<run_id>/audit/queue.jsonl` and `queue.html`, produced
+  by `gg audit queue <run_id>` / `gg audit view <run_id>` (docs/AUDIT.md).
+- **Decision:** label scheme (`JudgeCategory` is the default), sample size,
+  second annotator. Judge/human agreement is computed by
+  `classify.agreement.compute_agreement`.
 
 ## CP8 — Mechanistic extension
 - **Open:** `research/mech_interp/README.md`.
