@@ -10,7 +10,7 @@ Hypothesis: Not needed for the core research question.
 Fallback in place: SubprocessSandbox (default) + macOS sandbox-exec network deny.
 Human action: implement DockerSandbox only if stronger isolation is required.
 
-## B-002 Orphaned sandbox children if the parent is SIGKILLed (M4/M10) — status: WORKAROUND
+## B-002 Orphaned sandbox children if the parent is SIGKILLed (M4/M10) — status: RESOLVED
 Symptom: A long build/calibrate killed with SIGKILL (e.g. `pkill`) can leave
 `child_runner` processes re-parented to init, burning CPU indefinitely. Observed
 during the benchmark rebuild (two orphans at 100% CPU for ~45 min).
@@ -21,7 +21,13 @@ its own session. macOS has no `PR_SET_PDEATHSIG`.
 Workaround: before launching a long run, `pkill -f child_runner` any orphan
 (PPID 1) children; a normal (non-SIGKILL) exit or timeout kills the group
 correctly. Prefer letting runs finish or interrupt with SIGINT, not SIGKILL.
-Human action: add a startup reaper that kills orphaned `child_runner` with PPID 1
-older than N minutes, or wrap the parent in a supervisor, if this recurs.
+Resolution (2026-11-29): `child_runner.main()` now starts a daemon thread that
+polls its own PPID every 100 ms and exits with code 137 if the launching process
+disappears. This lives inside the child, so a SIGKILL of the parent (which kills
+all parent-side threads) is covered. Evidence: `tests/unit/test_parent_watchdog.py`
+(negative control: parent alive → no exit; positive: PPID change → 137;
+integration: launcher SIGKILL → child reaped within 8 s). Commits 937126d/de55050.
+Residual: a child already orphaned by an older build must still be killed by hand;
+the existing `pkill -f child_runner` workaround remains available.
 
 

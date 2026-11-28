@@ -21,7 +21,8 @@ update `.agent/PROGRESS.md` with evidence when an item is done.
 
 ## U2 — Pending review debts (open)
 - [ ] B-001 Docker sandbox backend remains a stub (WORKAROUND, subprocess default).
-- [ ] B-002 Orphaned `child_runner` after SIGKILL (WORKAROUND, no startup reaper).
+- [x] B-002 Orphaned `child_runner` after SIGKILL — RESOLVED via child-side
+      parent-death watchdog (937126d/de55050); see BLOCKERS.md.
 - [ ] O3 gaps: verify isolation hardening edge cases beyond current tests.
 - [ ] U4/U5 isolation hardening: startup orphan reaper; stronger fail-closed
       checks on non-macOS hosts.

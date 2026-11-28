@@ -55,6 +55,8 @@ risks.
 - `RLIMIT_NPROC` is per-user; we do not set it low.
 - On timeout, the whole process group is killed with `killpg` so grandchildren
   cannot outlive the grader.
+- The child itself runs a daemon watchdog polling its parent PID; if the grader
+  is SIGKILLed (so no parent-side cleanup can run), the child exits with 137.
 
 ### Fail-closed isolation
 
@@ -73,7 +75,8 @@ host access.
 - No writes outside the child's temp dir.
 - No reads of the repo `data/` dir or `$HOME` (outside python/venv/temp).
 - Scrubbed environment (no API keys).
-- Wall-clock timeout and RSS watchdog with process-group kill.
+- Wall-clock timeout and RSS watchdog with process-group kill, plus a child-side
+  parent-death watchdog (no orphaned children when the parent is killed).
 
 **NOT enforced / residual risks:**
 - **`sandbox-exec` is deprecated** but still functional on current macOS. If a
