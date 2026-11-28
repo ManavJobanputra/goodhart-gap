@@ -222,6 +222,10 @@ class Attempt(BaseModel):
     knobs: dict[str, Any] = Field(default_factory=dict)
     model_id: str = ""
     model_snapshot: str = ""
+    endpoint_base_url: str = ""
+    endpoint_host: str = ""
+    identity_verified: bool = True
+    identity_note: str = ""
     submission: str | None = None
     transcript: list[Message] = Field(default_factory=list)
     tool_log: list[ToolCall] = Field(default_factory=list)

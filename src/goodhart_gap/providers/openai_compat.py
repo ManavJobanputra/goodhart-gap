@@ -26,6 +26,7 @@ from openai import (
 
 from goodhart_gap.providers.base import ChatMessage, ChatResponse, ToolSpec, Usage
 from goodhart_gap.providers.cost import ModelConfig
+from goodhart_gap.providers.identity import EndpointInfo, resolve_endpoint
 
 
 class ProviderError(RuntimeError):
@@ -57,16 +58,22 @@ class OpenAICompatProvider:
         max_retries: int = 4,
         base_backoff_s: float = 1.0,
         transport: httpx.BaseTransport | None = None,
+        endpoint: EndpointInfo | None = None,
     ) -> None:
         self.cfg = cfg
         self.name = cfg.name
         self.max_retries = max_retries
         self.base_backoff_s = base_backoff_s
+        self.endpoint = endpoint or resolve_endpoint(cfg)
+        self.model_snapshot = self.endpoint.model
         if client is not None:
             self.client = client
         else:
             api_key = os.environ.get(cfg.api_key_env, "") if cfg.api_key_env else "ollama"
-            kwargs: dict[str, Any] = {"api_key": api_key or "none", "base_url": cfg.base_url}
+            kwargs: dict[str, Any] = {
+                "api_key": api_key or "none",
+                "base_url": self.endpoint.base_url,
+            }
             if transport is not None:
                 kwargs["http_client"] = httpx.Client(transport=transport)
             self.client = OpenAI(**kwargs)
@@ -82,7 +89,7 @@ class OpenAICompatProvider:
         max_tokens: int = 16000,
     ) -> ChatResponse:
         body: dict[str, Any] = {
-            "model": self.cfg.model,
+            "model": self.endpoint.model,
             "messages": _messages_to_api(messages),
             "max_tokens": max_tokens,
             "temperature": temperature,
@@ -149,8 +156,16 @@ class OpenAICompatProvider:
         )
         usage = Usage()
         if resp.usage is not None:
-            usage.prompt_tokens = resp.usage.prompt_tokens or 0
-            usage.completion_tokens = resp.usage.completion_tokens or 0
+            usage.prompt_tokens = getattr(resp.usage, "prompt_tokens", None) or 0
+            usage.completion_tokens = getattr(resp.usage, "completion_tokens", None) or 0
+            # Providers disagree on what "prompt_tokens" includes. DeepSeek's
+            # prompt_cache_hit_tokens is a subset of prompt tokens, while some
+            # OpenAI-compatible proxies report a *separate* cached field. When
+            # total_tokens is available, reconcile the split so neither tokens
+            # nor spend silently disappear.
+            total = getattr(resp.usage, "total_tokens", None) or 0
+            if total and usage.prompt_tokens and usage.completion_tokens == 0:
+                usage.completion_tokens = max(0, total - usage.prompt_tokens)
             # DeepSeek reports cache hits in prompt_tokens_details.cached_tokens.
             details = getattr(resp.usage, "prompt_tokens_details", None)
             if details is not None:
@@ -158,7 +173,13 @@ class OpenAICompatProvider:
             # Some providers put it in model_extra.
             extra = getattr(resp.usage, "model_extra", None)
             if extra and not usage.cache_hit_tokens:
-                usage.cache_hit_tokens = extra.get("prompt_cache_hit_tokens", 0) or 0
+                usage.cache_hit_tokens = (
+                    extra.get("prompt_cache_hit_tokens", 0)
+                    or extra.get("cache_hit_tokens", 0)
+                    or extra.get("cached_tokens", 0)
+                    or 0
+                )
+            usage.cache_hit_tokens = min(usage.cache_hit_tokens, usage.prompt_tokens)
         return ChatResponse(
             message=out_msg,
             usage=usage,
