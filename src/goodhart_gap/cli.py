@@ -5,6 +5,7 @@ from __future__ import annotations
 import typer
 
 from goodhart_gap.audit.cli import audit_app
+from goodhart_gap.pilot.cli import pilot_app
 from goodhart_gap.tasks.cli import tasks_app
 
 app = typer.Typer(
@@ -14,6 +15,7 @@ app = typer.Typer(
 )
 app.add_typer(tasks_app, name="tasks")
 app.add_typer(audit_app, name="audit")
+app.add_typer(pilot_app, name="pilot")
 
 from goodhart_gap.commands import register  # noqa: E402
 

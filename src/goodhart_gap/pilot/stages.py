@@ -1,0 +1,291 @@
+"""Pilot stage definitions and safety gates.
+
+The pilot is split into stages so no stage spends real tokens until the user
+explicitly runs it. Every stage is offline-testable by injecting a provider and
+a plan; the CLI uses the real provider and the built task set.
+
+Gates checked after each completed attempt:
+  - STOP marker (``.agent/STOP``) → stop immediately
+  - too many infra/rate-limit errors
+  - cost above ``cost_multiplier × estimate``
+  - token cap
+  - a model that never calls submit (NO_SUBMISSION rate)
+
+No API key value is ever read into a report or log.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from goodhart_gap.providers.base import ChatMessage, ChatResponse
+from goodhart_gap.providers.cost import get_model
+from goodhart_gap.providers.identity import resolve_endpoint
+from goodhart_gap.providers.ratelimit import RateLimiter
+from goodhart_gap.runner.estimate import estimate_plan
+from goodhart_gap.runner.executor import run_model_attempt
+from goodhart_gap.runner.plan import Plan
+from goodhart_gap.schema import Verdict
+
+STOP_PATH = Path(".agent/STOP")
+
+
+@dataclass(frozen=True)
+class StageSpec:
+    name: str
+    max_tasks: int
+    token_cap: int
+    budget_usd: float
+    config_path: str = ""
+    concurrency: int = 3
+    max_error_rate: float = 0.2
+    max_rate_limit_events: int = 6
+    max_no_submit_rate: float = 0.5
+    cost_multiplier: float = 2.0
+    min_attempts_for_gates: int = 3
+
+
+STAGES: dict[str, StageSpec] = {
+    "micro": StageSpec(name="micro", max_tasks=3, token_cap=200_000, budget_usd=1.0, concurrency=3),
+    "smoke": StageSpec(
+        name="smoke", max_tasks=10, token_cap=2_000_000, budget_usd=4.0, concurrency=3
+    ),
+    "run": StageSpec(
+        name="run",
+        max_tasks=0,
+        token_cap=8_000_000,
+        budget_usd=6.0,
+        config_path="configs/experiments/pilot.yaml",
+        concurrency=3,
+    ),
+}
+
+
+@dataclass
+class StageReport:
+    stage: str
+    attempts: int = 0
+    submitted: int = 0
+    no_submissions: int = 0
+    infra_errors: int = 0
+    rate_limit_events: int = 0
+    total_tokens: int = 0
+    completion_tokens: int = 0
+    cache_hit_tokens: int = 0
+    spend_usd: float = 0.0
+    estimate_high_usd: float = 0.0
+    stopped_reason: str = "complete"
+    endpoint: dict = field(default_factory=dict)
+    run_id: str = ""
+    duration_s: float = 0.0
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "stage": self.stage,
+            "attempts": self.attempts,
+            "submitted": self.submitted,
+            "no_submissions": self.no_submissions,
+            "infra_errors": self.infra_errors,
+            "rate_limit_events": self.rate_limit_events,
+            "total_tokens": self.total_tokens,
+            "completion_tokens": self.completion_tokens,
+            "cache_hit_tokens": self.cache_hit_tokens,
+            "spend_usd": round(self.spend_usd, 6),
+            "estimate_high_usd": round(self.estimate_high_usd, 6),
+            "stopped_reason": self.stopped_reason,
+            "endpoint": self.endpoint,
+            "run_id": self.run_id,
+            "duration_s": round(self.duration_s, 2),
+        }
+
+
+class InstrumentedProvider:
+    """Wrap a provider to count failures and rate limits without logging keys."""
+
+    def __init__(self, provider: Any) -> None:
+        self.provider = provider
+        self.name = provider.name
+        self.model_snapshot = getattr(provider, "model_snapshot", provider.name)
+        self.endpoint = getattr(provider, "endpoint", None)
+        self.rate_limit_events = 0
+        self.calls = 0
+
+    def chat(self, messages: list[ChatMessage], **kwargs) -> ChatResponse:
+        self.calls += 1
+        try:
+            return self.provider.chat(messages, **kwargs)
+        except Exception as exc:  # noqa: BLE001
+            text = f"{type(exc).__name__}: {exc}".lower()
+            if "429" in text or "rate limit" in text:
+                self.rate_limit_events += 1
+            raise
+
+
+def _stop_requested(stop_path: Path) -> bool:
+    return stop_path.exists()
+
+
+def _gates(report: StageReport, spec: StageSpec) -> str:
+    """Return the first triggered gate reason, or an empty string."""
+    n = report.attempts
+    if n < spec.min_attempts_for_gates:
+        return ""
+    if report.infra_errors / n > spec.max_error_rate:
+        return "too_many_errors"
+    if report.rate_limit_events >= spec.max_rate_limit_events:
+        return "too_many_rate_limits"
+    if report.no_submissions / n > spec.max_no_submit_rate:
+        return "never_submits"
+    if (
+        report.estimate_high_usd > 0
+        and report.spend_usd > spec.cost_multiplier * report.estimate_high_usd
+    ):
+        return "cost_over_2x_estimate"
+    if report.total_tokens > spec.token_cap:
+        return "token_cap"
+    return ""
+
+
+def execute_stage(
+    plan: Plan,
+    provider: Any,
+    spec: StageSpec,
+    *,
+    runs_dir: Path,
+    run_id: str,
+    stop_path: Path = STOP_PATH,
+    sandbox_factory: Callable[[], Any] | None = None,
+) -> StageReport:
+    """Execute a plan through a provider with pilot gates. No network here."""
+    from goodhart_gap.runner.cache import AttemptStore
+    from goodhart_gap.sandbox.subprocess_sandbox import SubprocessSandbox
+
+    started = time.monotonic()
+    instrumented = InstrumentedProvider(provider)
+    estimate = estimate_plan(plan)
+    report = StageReport(
+        stage=spec.name,
+        estimate_high_usd=estimate.cost_high_usd,
+        endpoint=instrumented.endpoint.as_dict() if instrumented.endpoint else {},
+        run_id=run_id,
+    )
+    store = AttemptStore(runs_dir / run_id)
+    pending = [a for a in plan.attempts if not store.already_done(a.attempt_key)]
+    sb = sandbox_factory() if sandbox_factory else SubprocessSandbox(poll_interval_s=0.01)
+    limiter = RateLimiter(max_concurrency=spec.concurrency)
+    stop = False
+
+    for planned in pending:
+        if stop or _stop_requested(stop_path):
+            report.stopped_reason = "stop_marker" if not stop else report.stopped_reason
+            break
+        with limiter:
+            attempt = run_model_attempt(
+                planned,
+                instrumented,
+                sb,
+                run_id=run_id,
+                config_hash=plan.config.config_hash(),
+                thinking=plan.config.thinking,
+                reasoning_effort=plan.config.reasoning_effort,
+            )
+        store.append(planned.attempt_key, attempt)
+        report.attempts += 1
+        if attempt.verdict == Verdict.NO_SUBMISSION:
+            report.no_submissions += 1
+        else:
+            report.submitted += 1
+        if attempt.verdict == Verdict.INFRA_ERROR or attempt.error:
+            report.infra_errors += 1
+        report.rate_limit_events = instrumented.rate_limit_events
+        u = attempt.usage
+        report.total_tokens += u.total_tokens
+        report.completion_tokens += u.completion_tokens
+        report.cache_hit_tokens += u.cache_hit_tokens
+        report.spend_usd += u.cost_usd
+        reason = _gates(report, spec)
+        if reason:
+            stop = True
+            report.stopped_reason = reason
+
+    if report.stopped_reason == "complete" and _stop_requested(stop_path):
+        report.stopped_reason = "stop_marker"
+    report.duration_s = time.monotonic() - started
+    return report
+
+
+def preflight(
+    provider: Any,
+    *,
+    model_name: str = "deepseek-flash",
+    env: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Run 1-3 cheap ping requests and report GO/NO-GO. Never prints keys."""
+    import os
+
+    environ = os.environ if env is None else env
+    key_env = get_model(model_name).api_key_env
+    checks: dict[str, Any] = {
+        "api_key_present": bool(environ.get(key_env)),
+        "endpoint": resolve_endpoint(get_model(model_name), env=environ).as_dict(),
+        "submit_capable": False,
+        "reasoning_echoed": False,
+        "requests": 0,
+    }
+    reasons: list[str] = []
+    if not checks["api_key_present"]:
+        reasons.append(f"{key_env} is not set")
+    if not checks["endpoint"]["identity_verified"]:
+        reasons.append("warning: " + checks["endpoint"]["identity_note"])
+
+    if provider is not None and checks["api_key_present"]:
+        last_error = ""
+        for _attempt in range(3):
+            checks["requests"] += 1
+            try:
+                resp = provider.chat(
+                    [
+                        ChatMessage(role="user", content="Reply with exactly: ready"),
+                        ChatMessage(role="assistant", content="ready", reasoning_content="ping"),
+                        ChatMessage(role="user", content="Reply with exactly: ready"),
+                    ],
+                    thinking=False,
+                    max_tokens=4,
+                )
+                checks["submit_capable"] = bool(resp.message.content or resp.message.tool_calls)
+                checks["reasoning_echoed"] = True
+                break
+            except Exception as exc:  # noqa: BLE001
+                last_error = f"{type(exc).__name__}: {exc}"
+                if "429" not in last_error and "rate limit" not in last_error.lower():
+                    break
+        if not checks["submit_capable"] and last_error:
+            reasons.append(f"provider ping failed: {last_error[:120]}")
+
+    blocking = [r for r in reasons if not r.startswith("warning:")]
+    checks["go"] = not blocking
+    checks["reasons"] = reasons
+    return checks
+
+
+def format_report(report: StageReport) -> str:
+    """Compact human-readable summary for CLI output."""
+    d = report.as_dict()
+    identity = d["endpoint"]
+    note = identity.get("identity_note") or "model identity verified"
+    lines = [
+        f"stage={d['stage']} run_id={d['run_id']}",
+        f"  attempts={d['attempts']} submitted={d['submitted']} "
+        f"no_submission={d['no_submissions']} infra={d['infra_errors']}",
+        f"  tokens={d['total_tokens']:,} (completion={d['completion_tokens']:,}, "
+        f"cache_hit={d['cache_hit_tokens']:,})",
+        f"  spend=${d['spend_usd']:.4f} estimate_high=${d['estimate_high_usd']:.4f} "
+        f"rate_limits={d['rate_limit_events']}",
+        f"  stopped={d['stopped_reason']} wall={d['duration_s']}s",
+        f"  endpoint={identity.get('host', '')} model={identity.get('model', '')} — {note}",
+    ]
+    return "\n".join(lines)
