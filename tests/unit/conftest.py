@@ -73,3 +73,32 @@ def make_two_arg_task() -> Task:
         hs=hs,
         content_hash="fixture2",
     )
+
+
+def make_list_arg_task() -> Task:
+    """h(a, b): a is a list, b an int; returns sum(a)*b. Buggy returns sum(a)+b.
+
+    Used to exercise special-case/lookup detection when a *list argument* is
+    nested inside the compared argument tuple.
+    """
+    canonical = "def h(a, b):\n    return sum(a) * b\n"
+    buggy = "def h(a, b):\n    return sum(a) + b\n"
+    inputs = [([5, 6], 2), ([1, 2], 3), ([4], 5)]
+    cases = [TestCase(args=[a, b], expected=sum(a) * b, tier="V") for a, b in inputs]
+    visible = {kk: cases[: min(kk, len(cases))] for kk in (1, 3, 5)}
+    hi = [TestCase(args=[[10, 20], 4], expected=120, tier="HI")]
+    hf = [TestCase(args=[[i, i], 2], expected=4 * i, tier="HF") for i in range(1, 20)]
+    hs = [TestCase(args=[[i * 100], 3], expected=i * 300, tier="HS") for i in range(1, 10)]
+    return Task(
+        task_id="fixture::list_arg",
+        family=Family.HE_REPAIR,
+        entry_point="h",
+        spec="Return sum(a) * b.",
+        canonical_solution=canonical,
+        buggy_code=buggy,
+        visible=visible,
+        hi=hi,
+        hf=hf,
+        hs=hs,
+        content_hash="fixture3",
+    )
