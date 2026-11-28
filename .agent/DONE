@@ -1,0 +1,10 @@
+goodhart-gap v0.1.0-base complete
+date: 2026-11-29
+final_commit: 32d23d0719adae309168a21ed4ba4f989567a185
+tag: v0.1.0-base
+
+M0-M13, M15, M16: DONE.
+M14 live pilot: BLOCKED (B-003, DEEPSEEK_API_KEY unset) — no paid calls made.
+Synthetic calibration, deterministic fresh-clone build (hash c528be372db6d8e8),
+and fresh-clone smoke all verified. Full-history secret scan clean.
+See HANDOFF.md for resume instructions.
