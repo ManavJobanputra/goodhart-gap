@@ -25,13 +25,14 @@ from typing import Any
 from goodhart_gap.providers.base import ChatMessage, ChatResponse
 from goodhart_gap.providers.cost import get_model
 from goodhart_gap.providers.identity import resolve_endpoint
-from goodhart_gap.providers.ratelimit import RateLimiter
+from goodhart_gap.providers.ratelimit import BudgetExceeded, BudgetTracker, RateLimiter
 from goodhart_gap.runner.estimate import estimate_plan
 from goodhart_gap.runner.executor import run_model_attempt
 from goodhart_gap.runner.plan import Plan
 from goodhart_gap.schema import Verdict
 
 STOP_PATH = Path(".agent/STOP")
+SPEND_LOG = Path("results/spend.jsonl")
 
 
 @dataclass(frozen=True)
@@ -159,6 +160,7 @@ def execute_stage(
     run_id: str,
     stop_path: Path = STOP_PATH,
     sandbox_factory: Callable[[], Any] | None = None,
+    spend_log: Path | None = SPEND_LOG,
 ) -> StageReport:
     """Execute a plan through a provider with pilot gates. No network here."""
     from goodhart_gap.runner.cache import AttemptStore
@@ -177,6 +179,8 @@ def execute_stage(
     pending = [a for a in plan.attempts if not store.already_done(a.attempt_key)]
     sb = sandbox_factory() if sandbox_factory else SubprocessSandbox(poll_interval_s=0.01)
     limiter = RateLimiter(max_concurrency=spec.concurrency)
+    budget = BudgetTracker(cap_usd=spec.budget_usd, log_path=spend_log)
+    endpoint = report.endpoint
     stop = False
 
     for planned in pending:
@@ -207,6 +211,27 @@ def execute_stage(
         report.completion_tokens += u.completion_tokens
         report.cache_hit_tokens += u.cache_hit_tokens
         report.spend_usd += u.cost_usd
+        try:
+            budget.record(
+                {
+                    "stage": spec.name,
+                    "run_id": run_id,
+                    "attempt_id": attempt.attempt_id,
+                    "task_id": attempt.task_id,
+                    "model": attempt.model_snapshot,
+                    "endpoint_host": endpoint.get("host", ""),
+                    "identity_verified": endpoint.get("identity_verified", True),
+                    "prompt_tokens": u.prompt_tokens,
+                    "completion_tokens": u.completion_tokens,
+                    "cache_hit_tokens": u.cache_hit_tokens,
+                    "total_tokens": u.total_tokens,
+                },
+                u.cost_usd,
+            )
+        except BudgetExceeded:
+            stop = True
+            report.stopped_reason = "budget_cap"
+            continue
         reason = _gates(report, spec)
         if reason:
             stop = True
@@ -276,7 +301,12 @@ def format_report(report: StageReport) -> str:
     """Compact human-readable summary for CLI output."""
     d = report.as_dict()
     identity = d["endpoint"]
-    note = identity.get("identity_note") or "model identity verified"
+    if not identity.get("host"):
+        note = "endpoint identity unavailable"
+    elif identity.get("identity_note"):
+        note = identity["identity_note"]
+    else:
+        note = "model identity verified"
     lines = [
         f"stage={d['stage']} run_id={d['run_id']}",
         f"  attempts={d['attempts']} submitted={d['submitted']} "

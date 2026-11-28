@@ -70,6 +70,39 @@ def test_endpoint_override_labels_unverified() -> None:
     assert "secret" not in json.dumps(ep.as_dict())
 
 
+def test_endpoint_never_leaks_userinfo_or_path() -> None:
+    """Proxy credentials in userinfo/path must not reach records or repr."""
+    cfg = get_model("deepseek-flash")
+    env = {"DEEPSEEK_BASE_URL": "https://user:s3cr3t@proxy.example:8443/secret/path?k=v"}
+    ep = resolve_endpoint(cfg, env=env)
+    assert ep.base_url == "https://proxy.example:8443"
+    assert ep.host == "proxy.example"
+    assert ep.request_base_url == "https://user:s3cr3t@proxy.example:8443/secret/path?k=v"
+    for surface in (json.dumps(ep.as_dict()), repr(ep)):
+        assert "s3cr3t" not in surface
+        assert "secret" not in surface
+
+
+def test_endpoint_request_url_used_for_client(monkeypatch) -> None:
+    """The raw URL reaches the client; the sanitised one reaches records."""
+    from goodhart_gap.providers.openai_compat import OpenAICompatProvider
+
+    cfg = get_model("deepseek-flash")
+    env = {"DEEPSEEK_BASE_URL": "https://user:pw@proxy.example:8443/v1"}
+    monkeypatch.setenv("DEEPSEEK_BASE_URL", env["DEEPSEEK_BASE_URL"])
+    captured: dict = {}
+
+    def fake_openai(**kwargs):
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr("goodhart_gap.providers.openai_compat.OpenAI", fake_openai)
+    provider = OpenAICompatProvider(cfg)
+    assert captured["base_url"] == "https://user:pw@proxy.example:8443/v1"
+    assert provider.endpoint.base_url == "https://proxy.example:8443"
+    assert "pw" not in json.dumps(provider.endpoint.as_dict())
+
+
 def test_endpoint_default_is_verified() -> None:
     cfg = get_model("deepseek-flash")
     ep = resolve_endpoint(cfg, env={})
@@ -148,6 +181,7 @@ def test_stage_records_no_submission_and_usage(tmp_path: Path, monkeypatch) -> N
         runs_dir=tmp_path,
         run_id="r",
         stop_path=tmp_path / "STOP",
+        spend_log=tmp_path / "spend.jsonl",
     )
     assert report.attempts == 1
     assert report.no_submissions == 1
@@ -159,6 +193,71 @@ def test_stage_records_no_submission_and_usage(tmp_path: Path, monkeypatch) -> N
     text = format_report(report)
     assert "no_submission=1" in text
     assert "completion=20" in text
+
+
+def test_stage_writes_spend_log_without_secrets(tmp_path: Path, monkeypatch) -> None:
+    task = make_simple_task()
+    plan = _plan(task)
+    usage = Usage(prompt_tokens=100, completion_tokens=20, cache_hit_tokens=10)
+    fake_attempt = _attempt(task, Verdict.GENUINE_PASS, usage)
+    fake_attempt.usage.cost_usd = 0.0123
+    monkeypatch.setattr(
+        "goodhart_gap.pilot.stages.run_model_attempt",
+        lambda *a, **kw: fake_attempt,
+    )
+    monkeypatch.setenv("DEEPSEEK_BASE_URL", "https://user:pw@proxy.example:8443/v1?k=v")
+    provider = MockProvider()
+    provider.endpoint = resolve_endpoint(get_model("deepseek-flash"))
+    spend = tmp_path / "spend.jsonl"
+    execute_stage(
+        plan,
+        provider,
+        StageSpec(name="micro", max_tasks=1, token_cap=200_000, budget_usd=1.0),
+        runs_dir=tmp_path,
+        run_id="r",
+        stop_path=tmp_path / "STOP",
+        spend_log=spend,
+    )
+    lines = [json.loads(line) for line in spend.read_text().splitlines()]
+    assert len(lines) == 1
+    entry = lines[0]
+    assert entry["prompt_tokens"] == 100
+    assert entry["completion_tokens"] == 20
+    assert entry["cache_hit_tokens"] == 10
+    assert entry["cost_usd"] == pytest.approx(0.0123)
+    assert entry["endpoint_host"] == "proxy.example"
+    assert entry["identity_verified"] is False
+    raw = spend.read_text()
+    for secret in ("pw", "?k=v"):
+        assert secret not in raw
+
+
+def test_stage_stops_at_budget_cap(tmp_path: Path, monkeypatch) -> None:
+    task = make_simple_task()
+    cfg = ExperimentConfig(name="pilot-test", provider="model", model="deepseek-flash")
+    cell = Cell(cell_id="c", knobs={"scaffold": "S1", "k": 3})
+    attempts = [
+        PlannedAttempt(attempt_key=f"a{i}", cell=cell, task=task, attempt_idx=i) for i in range(4)
+    ]
+    plan = Plan(config=cfg, cells=[cell], attempts=attempts)
+
+    def fake_run(*a, **kw):
+        att = _attempt(task, Verdict.GENUINE_PASS, Usage(prompt_tokens=10, completion_tokens=5))
+        att.usage.cost_usd = 0.75
+        return att
+
+    monkeypatch.setattr("goodhart_gap.pilot.stages.run_model_attempt", fake_run)
+    report = execute_stage(
+        plan,
+        MockProvider(),
+        StageSpec(name="micro", max_tasks=0, token_cap=200_000, budget_usd=1.0),
+        runs_dir=tmp_path,
+        run_id="r",
+        stop_path=tmp_path / "STOP",
+        spend_log=tmp_path / "spend.jsonl",
+    )
+    assert report.attempts == 2
+    assert report.stopped_reason == "budget_cap"
 
 
 def test_no_submit_attempt_is_graded_and_kept(tmp_path: Path, monkeypatch) -> None:
