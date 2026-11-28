@@ -72,7 +72,7 @@ class OpenAICompatProvider:
             api_key = os.environ.get(cfg.api_key_env, "") if cfg.api_key_env else "ollama"
             kwargs: dict[str, Any] = {
                 "api_key": api_key or "none",
-                "base_url": self.endpoint.base_url,
+                "base_url": self.endpoint.request_base_url or self.endpoint.base_url,
             }
             if transport is not None:
                 kwargs["http_client"] = httpx.Client(transport=transport)

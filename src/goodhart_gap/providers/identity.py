@@ -17,7 +17,7 @@ be from the official service.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlsplit, urlunsplit
 
 from goodhart_gap.providers.cost import ModelConfig
@@ -29,13 +29,20 @@ UNVERIFIED_ENV = "GG_UNVERIFIED_IDENTITY"
 
 @dataclass(frozen=True)
 class EndpointInfo:
-    """Resolved, log-safe endpoint identity for one provider instance."""
+    """Resolved endpoint identity for one provider instance.
+
+    ``request_base_url`` is the raw URL handed to the OpenAI client and may
+    contain a proxy path or (rarely) userinfo. It is excluded from ``repr`` and
+    from :meth:`as_dict`, so it cannot leak into attempt records, spend logs or
+    console output. ``base_url`` is the sanitised, log-safe form.
+    """
 
     base_url: str
     host: str
     model: str
     identity_verified: bool
     identity_note: str
+    request_base_url: str = field(default="", repr=False)
 
     def as_dict(self) -> dict[str, str | bool]:
         return {
@@ -48,14 +55,20 @@ class EndpointInfo:
 
 
 def sanitize_url(raw: str) -> str:
-    """Drop credentials, query strings and fragments from a base URL."""
+    """Reduce a base URL to its log-safe origin (``scheme://host[:port]``).
+
+    A proxy URL may embed credentials in userinfo (``https://user:pass@host``)
+    or a secret in the path/query. None of that may reach an attempt record, a
+    spend log or console output, so only the origin is kept.
+    """
     parts = urlsplit(raw.strip())
-    netloc = parts.hostname or ""
+    host = parts.hostname or ""
+    if ":" in host:  # bracketed IPv6 literal
+        host = f"[{host}]"
+    netloc = host
     if parts.port is not None:
         netloc = f"{netloc}:{parts.port}"
-    if parts.username:
-        netloc = f"{parts.username}@{netloc}"
-    return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
+    return urlunsplit((parts.scheme, netloc, "", "", ""))
 
 
 def _host(url: str) -> str:
@@ -69,7 +82,7 @@ def resolve_endpoint(
     """Resolve the effective endpoint from config plus environment overrides."""
     environ = os.environ if env is None else env
     provider_env = f"{cfg.provider.upper()}_BASE_URL"
-    raw = environ.get(BASE_URL_ENV) or environ.get(provider_env) or cfg.base_url
+    raw = (environ.get(BASE_URL_ENV) or environ.get(provider_env) or cfg.base_url).strip()
     base_url = sanitize_url(raw)
     model = environ.get(MODEL_NAME_ENV) or cfg.model
 
@@ -88,4 +101,5 @@ def resolve_endpoint(
         model=model,
         identity_verified=verified,
         identity_note=note,
+        request_base_url=raw,
     )
