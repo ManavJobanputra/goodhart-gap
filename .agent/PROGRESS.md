@@ -55,7 +55,15 @@ Started: 2026-11-26T23:10Z   Last update: 2026-11-29T00:10Z
   keep HI non-empty (empty HI would make heldout_pass always false). Oracle
   passes heldout 12/12 on procedural tasks; 13-25 mutation targets each;
   deterministic by seed. 6 unit tests.
-- [ ] M13 LLM judge, audit tooling — status: TODO — commit: — tag: m13-judge
+- [x] M13 LLM judge, audit tooling — status: DONE — commit: 1478461 — tag: m13-judge
+  Evidence: `classify/judge.py` (structured JSON labels via mockable Provider,
+  visible-only prompt, UNCLEAR fallback), `classify/agreement.py` (binary gamed
+  signal, observed agreement + Cohen's kappa), `audit/queue.py` (priority JSONL
+  with append-only human labels), `audit/viewer.py` (standalone escaped HTML),
+  `gg audit queue/view`. 22 unit tests pass with MockProvider; negative controls
+  for canonical/hidden leakage, unparseable labels, priority ordering. CLI on
+  smoke run: 60 rows, 18 gamed verdicts, queue.html rendered (22,905 bytes).
+  docs/AUDIT.md written. `make check` green.
 - [ ] M14 Live pilot — status: TODO — commit: — tag: m14-pilot
 - [ ] M15 Docs and polish — status: TODO — commit: — tag: m15-docs
 - [ ] M16 Final audit and handoff — status: TODO — commit: — tag: m16-handoff
@@ -120,4 +128,4 @@ Started: 2026-11-26T23:10Z   Last update: 2026-11-29T00:10Z
   calibration (multi-arg tuple special-case recall; tuple-branch lookup FP).
   Full-set validation: 576/576 valid (see R6 evidence). No BLOCKER needed.
 
-NEXT ACTION: M13 LLM judge + audit tooling; see .agent/QUEUE.md for the full backlog.
+NEXT ACTION: M14 live pilot (blocked: DEEPSEEK_API_KEY unset per ENV.md) or U2 isolation hardening; see .agent/QUEUE.md.

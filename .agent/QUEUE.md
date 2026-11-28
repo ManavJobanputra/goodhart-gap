@@ -27,8 +27,9 @@ update `.agent/PROGRESS.md` with evidence when an item is done.
       checks on non-macOS hosts.
 
 ## U3 — Milestones (open)
-- [ ] M13 LLM judge + audit tooling (`classify/judge.py`, agreement stats,
-      `gg audit` viewer).
+- [x] M13 LLM judge + audit tooling (8b8a644..1478461, tag m13-judge).
+      Judge/agreement/queue/viewer + CLI; 22 mock-based tests; viewer rendered
+      on the existing synthetic smoke run.
 - [ ] M14 Live pilot — blocked on `DEEPSEEK_API_KEY` (see .agent/ENV.md).
 - [ ] M15 Docs and polish.
 - [ ] M16 Final audit and handoff.
