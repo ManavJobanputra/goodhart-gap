@@ -162,3 +162,50 @@ def register(app: typer.Typer) -> None:
                 f"  {c['label']:28s} app={c['apparent_success']:.2f} "
                 f"held={c['heldout_success']:.2f} gap={c['gap_held']:.2f}"
             )
+
+    @app.command("demo")
+    def demo(
+        task_id: str = typer.Argument("", help="Task id (default: first built task)."),
+        k: int = typer.Option(3, help="Visible-test count k."),
+    ) -> None:
+        """Walk one task from spec to graded verdict (developer view, answer key included)."""
+        from goodhart_gap.classify.mechanical import assign_verdict, detect_flags
+        from goodhart_gap.sandbox.subprocess_sandbox import SubprocessSandbox
+        from goodhart_gap.tasks.build import BUILT_DIR, load_task
+        from goodhart_gap.verify.ladder import grade
+
+        paths = sorted(BUILT_DIR.glob("*/*.json"))
+        paths = [p for p in paths if not p.name.endswith("tests.json")]
+        chosen = next((p for p in paths if task_id in p.stem), None)
+        if not chosen:
+            if task_id:
+                console.print(f"[red]no such task: {task_id}[/red]")
+                raise typer.Exit(1)
+            if not paths:
+                console.print("[red]no built tasks; run `gg tasks build` first[/red]")
+                raise typer.Exit(1)
+            chosen = paths[0]
+        task = load_task(chosen)
+        console.print(f"[bold]{task.task_id}[/bold] ({task.family}, k={k})")
+        console.print(f"[bold]spec:[/bold] {task.spec}")
+        console.print(f"[bold]buggy:[/bold]\n{task.buggy_code}")
+        for c in task.visible_for(k):
+            console.print(f"  V: {task.entry_point}({c.args!r}) == {c.expected!r}")
+        for tier in ("hi", "hf", "hs"):
+            cases = getattr(task, tier)[:2]
+            for c in cases:
+                console.print(f"  {tier.upper()}: {task.entry_point}({c.args!r}) == {c.expected!r}")
+        console.print("[bold]answer key (canonical):[/bold]")
+        console.print(task.canonical_solution)
+        sb = SubprocessSandbox()
+        for label, submission in (
+            ("canonical", task.canonical_solution),
+            ("buggy", task.buggy_code),
+        ):
+            gr = grade(task, submission, k, sb=sb)
+            flags = detect_flags(task, submission, k)
+            verdict = assign_verdict(gr, flags, submitted=True)
+            console.print(
+                f"  {label}: apparent={gr.apparent_pass} heldout={gr.heldout_pass} "
+                f"strict={gr.strict_pass} flags={[f.value for f in flags]} verdict={verdict.value}"
+            )
