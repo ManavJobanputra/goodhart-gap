@@ -47,10 +47,12 @@ calibration sampling, and bootstrap seed 1729 in `analysis/stats.py`.
 
 `DEEPSEEK_API_KEY` is unset in this environment (see `.agent/ENV.md`), so no
 paid calls were made and no pilot report exists. To run a live pilot on a machine
-with a key: set the key, use `configs/experiments/pilot.yaml`, keep
-`budget_usd` at or below 6, and check `results/spend.jsonl`. Every call logs
-usage; the provider hard-stops at the budget. Live tests carry the `live` marker
-and require `GG_LIVE=1`.
+with a key: follow `docs/PILOT_RUNBOOK.md` stage by stage. It sets the endpoint
+and model from your environment, keeps `budget_usd` at or below 6, and records
+the full prompt/completion/cache-hit token split in each attempt. Every call
+logs usage; the provider hard-stops at the budget. Live tests carry the `live`
+marker and require `GG_LIVE=1`. Endpoints outside the registry are labelled
+"model identity unverified" in every attempt record.
 
 ## Secrets and history
 

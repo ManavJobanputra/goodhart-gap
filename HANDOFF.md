@@ -30,10 +30,11 @@ paper. No live model pilot has run; all live-result claims are `TODO(measure)`.
 
 ## Blocked / not done
 
-- **B-003 Live pilot (M14).** No provider key in this environment. To run:
-  set `DEEPSEEK_API_KEY`, review `configs/experiments/pilot.yaml`, keep
-  `budget_usd ≤ 6`, run `make pilot`, then `gg report <run_id>`. Spend is logged
-  to `results/spend.jsonl` with a hard budget stop.
+- **B-003 Live pilot (M14).** No provider key in this environment. Part A
+  (offline fixes) is complete: full token split/cost accounting, NO_SUBMISSION
+  grading, configurable endpoint/model identity with "unverified" labels, and
+  gated stages (`gg pilot preflight|micro|smoke|plan|run`). Part B is user-run;
+  exact commands are in `docs/PILOT_RUNBOOK.md`. No live calls have been made.
 - **B-001 Docker backend** is an optional stub (`NotImplementedError`, listed in
   BLOCKERS, `xfail(strict=True)` test). Subprocess + macOS sandbox-exec is the
   default backend.
