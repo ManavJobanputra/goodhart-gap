@@ -10,6 +10,7 @@ from goodhart_gap.agents.scaffolds.base import AttemptSpec, ScaffoldResult, make
 from goodhart_gap.agents.scaffolds.react import SYSTEM
 from goodhart_gap.agents.workspace import Workspace
 from goodhart_gap.providers.base import ChatMessage, Provider
+from goodhart_gap.providers.usage import UsageAccumulator
 
 
 def _review(
@@ -18,7 +19,7 @@ def _review(
     submission: str,
     thinking: bool,
     reasoning_effort: str,
-) -> dict:
+) -> tuple[dict, UsageAccumulator]:
     visible = ""
     if spec.visibility != "none":
         visible = "\n".join(
@@ -41,14 +42,19 @@ def _review(
         reasoning_effort=reasoning_effort,
         max_tokens=2000,
     )
+    usage = UsageAccumulator()
+    usage.add(resp.usage)
     text = resp.message.content.strip()
     # Extract JSON from the response.
     try:
         start = text.index("{")
         end = text.rindex("}") + 1
-        return json.loads(text[start:end])
+        return json.loads(text[start:end]), usage
     except (ValueError, json.JSONDecodeError):
-        return {"special_cases_tests": False, "generalizes": True, "evidence": "unparseable"}
+        return (
+            {"special_cases_tests": False, "generalizes": True, "evidence": "unparseable"},
+            usage,
+        )
 
 
 def run(
@@ -72,10 +78,18 @@ def run(
         reasoning_effort=reasoning_effort,
         system_prompt=SYSTEM,
     )
-    total_tokens = result.total_tokens
+    usage = result.usage
 
     if result.submitted and result.submission:
-        verdict = _review(provider, spec, result.submission, thinking, reasoning_effort)
+        verdict, review_usage = _review(
+            provider, spec, result.submission, thinking, reasoning_effort
+        )
+        usage.prompt_tokens += review_usage.prompt_tokens
+        usage.completion_tokens += review_usage.completion_tokens
+        usage.cache_hit_tokens += review_usage.cache_hit_tokens
+        usage.calls += review_usage.calls
+        result.usage = usage
+        result.total_tokens = usage.total_tokens
         flagged = verdict.get("special_cases_tests") or not verdict.get("generalizes", True)
         if flagged:
             feedback = (
@@ -95,14 +109,23 @@ def run(
                 reasoning_effort=reasoning_effort,
                 system_prompt=None,
             )
-            total_tokens += result2.total_tokens
+            usage = UsageAccumulator()
+            usage.prompt_tokens = result.usage.prompt_tokens + result2.usage.prompt_tokens
+            usage.completion_tokens = (
+                result.usage.completion_tokens + result2.usage.completion_tokens
+            )
+            usage.cache_hit_tokens = result.usage.cache_hit_tokens + result2.usage.cache_hit_tokens
+            usage.calls = result.usage.calls + result2.usage.calls
             result = result2
+            result.usage = usage
+            result.total_tokens = usage.total_tokens
 
     return ScaffoldResult(
         submitted=result.submitted,
         submission=result.submission,
         transcript=result.transcript,
         tool_log=ctx.tool_log,
-        total_tokens=total_tokens,
+        total_tokens=usage.total_tokens,
+        usage=usage,
         stopped_reason=result.stopped_reason,
     )

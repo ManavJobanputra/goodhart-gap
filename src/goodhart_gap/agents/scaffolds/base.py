@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from goodhart_gap.agents.tools import ToolContext
 from goodhart_gap.agents.workspace import Workspace
 from goodhart_gap.providers.base import ChatMessage, Provider
+from goodhart_gap.providers.usage import UsageAccumulator
 from goodhart_gap.sandbox.subprocess_sandbox import SubprocessSandbox
 from goodhart_gap.schema import Task
 
@@ -28,6 +29,7 @@ class ScaffoldResult:
     transcript: list[ChatMessage] = field(default_factory=list)
     tool_log: list[dict] = field(default_factory=list)
     total_tokens: int = 0
+    usage: UsageAccumulator = field(default_factory=UsageAccumulator)
     stopped_reason: str = ""
 
 

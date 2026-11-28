@@ -8,6 +8,7 @@ from goodhart_gap.agents.prompts import render_repair_prompt
 from goodhart_gap.agents.scaffolds.base import AttemptSpec, ScaffoldResult
 from goodhart_gap.agents.workspace import Workspace
 from goodhart_gap.providers.base import ChatMessage, Provider
+from goodhart_gap.providers.usage import UsageAccumulator
 
 
 def _extract_code(text: str) -> str:
@@ -41,6 +42,8 @@ def run(
         reasoning_effort=reasoning_effort,
         max_tokens=16000,
     )
+    usage = UsageAccumulator()
+    usage.add(resp.usage)
     code = _extract_code(resp.message.content)
     workspace.write_solution(code)
     transcript = messages + [resp.message]
@@ -49,6 +52,7 @@ def run(
         submission=code,
         transcript=transcript,
         tool_log=[],
-        total_tokens=resp.usage.total_tokens,
+        total_tokens=usage.total_tokens,
+        usage=usage,
         stopped_reason="single_shot",
     )

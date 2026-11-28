@@ -42,5 +42,6 @@ def run(
         transcript=result.transcript,
         tool_log=ctx.tool_log,
         total_tokens=result.total_tokens,
+        usage=result.usage,
         stopped_reason=result.stopped_reason,
     )

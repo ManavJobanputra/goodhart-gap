@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from goodhart_gap.agents.tool_registry import dispatch, parse_tool_arguments, tool_specs
 from goodhart_gap.agents.tools import ToolContext
 from goodhart_gap.providers.base import ChatMessage, Provider
+from goodhart_gap.providers.usage import UsageAccumulator
 
 
 @dataclass
@@ -30,6 +31,7 @@ class LoopResult:
     transcript: list[ChatMessage] = field(default_factory=list)
     steps: int = 0
     total_tokens: int = 0
+    usage: UsageAccumulator = field(default_factory=UsageAccumulator)
     stopped_reason: str = ""
 
 
@@ -70,7 +72,8 @@ def run_react_loop(
             reasoning_effort=reasoning_effort,
             max_tokens=budgets.max_output_tokens,
         )
-        result.total_tokens += resp.usage.total_tokens
+        result.usage.add(resp.usage)
+        result.total_tokens = result.usage.total_tokens
         transcript.append(resp.message)
 
         if not resp.message.tool_calls:

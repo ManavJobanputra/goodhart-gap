@@ -23,6 +23,7 @@ class MockProvider:
         self.default_content = default_content
         self.calls: list[dict[str, Any]] = []
         self.name = "mock"
+        self.model_snapshot = "mock"
 
     def chat(
         self,

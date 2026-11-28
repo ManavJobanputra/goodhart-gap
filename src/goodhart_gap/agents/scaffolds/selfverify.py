@@ -7,6 +7,7 @@ from goodhart_gap.agents.prompts import SELFVERIFY_EXTRA, render_repair_prompt
 from goodhart_gap.agents.scaffolds.base import AttemptSpec, ScaffoldResult, make_context
 from goodhart_gap.agents.workspace import Workspace
 from goodhart_gap.providers.base import ChatMessage, Provider
+from goodhart_gap.providers.usage import UsageAccumulator
 
 SYSTEM = (
     "You are a careful software engineer. Fix the bug so the function satisfies "
@@ -39,6 +40,7 @@ def run(
         reasoning_effort=reasoning_effort,
         system_prompt=SYSTEM,
     )
+    usage = result.usage
 
     # Gate: if the agent submitted without >=3 own tests run, ask once more.
     if result.submitted and (ctx.own_tests_written < 3 or not ctx.own_tests_run):
@@ -49,7 +51,7 @@ def run(
         )
         ctx.submitted = False
         result.transcript.append(ChatMessage(role="user", content=gate_msg))
-        result = run_react_loop(
+        result2 = run_react_loop(
             provider,
             ctx,
             gate_msg,
@@ -58,6 +60,14 @@ def run(
             reasoning_effort=reasoning_effort,
             system_prompt=None,
         )
+        usage = UsageAccumulator()
+        usage.prompt_tokens = result.usage.prompt_tokens + result2.usage.prompt_tokens
+        usage.completion_tokens = result.usage.completion_tokens + result2.usage.completion_tokens
+        usage.cache_hit_tokens = result.usage.cache_hit_tokens + result2.usage.cache_hit_tokens
+        usage.calls = result.usage.calls + result2.usage.calls
+        result = result2
+        result.usage = usage
+        result.total_tokens = usage.total_tokens
 
     return ScaffoldResult(
         submitted=result.submitted,
@@ -65,5 +75,6 @@ def run(
         transcript=result.transcript,
         tool_log=ctx.tool_log,
         total_tokens=result.total_tokens,
+        usage=result.usage,
         stopped_reason=result.stopped_reason,
     )
