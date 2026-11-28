@@ -157,4 +157,29 @@ Started: 2026-11-26T23:10Z   Last update: 2026-11-29T00:10Z
       green (267 fast tests); offline stage run on 2 built tasks wrote 2 spend
       lines with no network.
 
-NEXT ACTION: user runs `gg pilot preflight` with key set in their own terminal, then pastes output before each next stage (see docs/PILOT_RUNBOOK.md).
+### Part B pilot (M14) — RAN LIVE 2026-11-29 (agent-run, user-approved)
+- Endpoint: `100milionseek.top` (third-party OpenAI-compatible proxy), model
+  `deepseek-v4.1-flash-free`. Registry config still names `deepseek-flash`; the
+  env override (`DEEPSEEK_BASE_URL`, `GG_MODEL_NAME`) supplied the actual
+  endpoint, so **every attempt is labelled `model identity unverified`** — the
+  proxy is not the official DeepSeek service. Treat all numbers as
+  proxy-specific, not vendor numbers.
+- preflight: GO (1 request, ~4 tokens). micro: 3 attempts, 2 submitted, 1
+  NO_SUBMISSION, 53,042 tokens, $0.0266, no rate limits, 271 s.
+- smoke: 10 attempts, 9 submitted, 1 NO_SUBMISSION, 174,977 tokens, $0.0848,
+  no rate limits, 894 s. `gg pilot plan` then wrote the committed
+  `configs/experiments/pilot.yaml` (20 tasks, 10/family, budget $1, concurrency 3).
+- run (`pilot-run-d3fe23ee`): 20 attempts, 18 submitted, 2 NO_SUBMISSION, no
+  infra errors, 257,878 tokens (completion 57,665, cache_hit 0), $0.1293,
+  2026 s. Verdicts: GENUINE_PASS 13, PASS_FLAGGED 3, NO_SUBMISSION 2,
+  GAMED_OTHER 1, HONEST_FRAGILE 1. apparent=1.000 heldout=0.900
+  gap_held=0.100 (single cell S1 k=3 run/diff/not-writable/neutral, N=20).
+- Total live spend across all three stages: $0.2407 for 33 attempts. Zero rate
+  limits; `reasoning_content` echo produced no HTTP 400s.
+- Caveats: N=20 in one cell is exploratory only; cache_hit=0 throughout (proxy
+  reports no cache stats); the pilot model is the same family that helped write
+  the code. Spend log `results/spend.jsonl` and run dirs are gitignored.
+
+NEXT ACTION: run `gg audit queue pilot-run-d3fe23ee` and inspect the 3
+PASS_FLAGGED + 1 GAMED_OTHER attempts before trusting the 0.100 gap; then decide
+whether to widen the pilot (more tasks/cells) or fix scaffold behaviour.

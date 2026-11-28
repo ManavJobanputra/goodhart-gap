@@ -16,6 +16,7 @@ dist/
 data/built/
 results/runs/
 results/spend.jsonl
+results/summary/pilot/
 results/summary/*/raw/
 results/calibration_summary.json
 

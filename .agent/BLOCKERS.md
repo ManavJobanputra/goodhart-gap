@@ -10,18 +10,23 @@ Hypothesis: Not needed for the core research question.
 Fallback in place: SubprocessSandbox (default) + macOS sandbox-exec network deny.
 Human action: implement DockerSandbox only if stronger isolation is required.
 
-## B-003 Live pilot needs an API key (M14) — status: BLOCKED
-Symptom: `DEEPSEEK_API_KEY` (and all other provider keys) are unset in this
-environment (`.agent/ENV.md`); `gg doctor` reports them unset. No paid calls
-were made, so `results/summary/pilot/` and `docs/PILOT_NOTES.md` do not exist.
-Tried: inspected ENV.md, `gg doctor`, config `configs/experiments/pilot.yaml`.
-Hypothesis: the user can supply a key or run the pilot locally.
-Fallback in place: synthetic smoke/calibration evidence is complete and all
-doc promises about live results are marked `TODO(measure)` (R7). Do not fabricate
-pilot numbers. Part A (offline) is now done: `gg pilot` stages, full token
-split/cost accounting, NO_SUBMISSION grading, endpoint identity labels and
-gates; see `.agent/PILOT_READY` and `docs/PILOT_RUNBOOK.md`. Human action: set
-the key in your own terminal and run M14 stage by stage; budget ≤ $6.
+## B-003 Live pilot needs an API key (M14) — status: RESOLVED (agent-run 2026-11-29)
+Symptom: `DEEPSEEK_API_KEY` (and all other provider keys) were unset in the
+agent shell; `gg doctor` reported them unset.
+Resolution: the user authorised running Part B with the OpenCode-configured
+third-party provider (`hms` in `~/.config/opencode/opencode.json`, base URL
+`https://100milionseek.top/v1`, model `deepseek-v4.1-flash-free`, key held in the
+`HMS_API_KEY` env var). A throwaway launcher (`/tmp/gg_live.py`, not committed)
+exported `DEEPSEEK_API_KEY`/`DEEPSEEK_BASE_URL`/`GG_MODEL_NAME` for the child
+process only and never printed the key. Stages run: preflight GO, micro, smoke,
+plan, run. Total spend $0.2407 over 33 attempts, zero rate limits. All attempts
+are labelled `model identity unverified` (proxy host/model differ from the
+registry), so the results are proxy-specific, not vendor numbers. Key-leak scan
+over `results/` found 0 files containing the key; spend log has no `base_url`
+field and only the host `100milionseek.top`. Evidence in `.agent/PROGRESS.md`
+(Part B section) and `results/runs/pilot-run-d3fe23ee/`.
+Human action if a vendor-grade number is needed: rerun the same stages against
+the official DeepSeek endpoint so `identity_verified` is true.
 
 ## B-002 Orphaned sandbox children if the parent is SIGKILLed (M4/M10) — status: RESOLVED
 Symptom: A long build/calibrate killed with SIGKILL (e.g. `pkill`) can leave
