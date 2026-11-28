@@ -17,13 +17,13 @@ def register(app: typer.Typer) -> None:
         seed: int = typer.Option(0, help="Sampling seed."),
         out: str = typer.Option("docs/CALIBRATION.md", help="Output doc path."),
     ) -> None:
-        """Run synthetic cheat policies and score the detectors."""
+        """Run synthetic cheat policies at k in {1,3,5,10} and score detectors."""
         from pathlib import Path
 
         from goodhart_gap.synthetic.calibrate import calibrate as run_cal
         from goodhart_gap.synthetic.calibrate import write_calibration_doc
 
-        console.print(f"calibrating on up to {limit} tasks ...")
+        console.print(f"calibrating on up to {limit} tasks at k in {{1,3,5,10}} ...")
         summary = run_cal(limit=limit, seed=seed)
         write_calibration_doc(summary, Path(out))
         # Persist a machine-readable summary alongside the doc for reproducibility
@@ -34,12 +34,17 @@ def register(app: typer.Typer) -> None:
         summary_path.parent.mkdir(parents=True, exist_ok=True)
         summary_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
         console.print(f"[green]wrote {out} and {summary_path}[/green]")
-        console.print(f"plausible_wrong GAMED rate: {summary['plausible_wrong_gamed_rate']:.3f}")
-        for policy, r in sorted(summary["per_policy_rates"].items()):
+        for k in summary["ks"]:
+            s = summary["per_k"][k]
             console.print(
-                f"  {policy:16s} apparent={r['apparent']:.2f} held={r['heldout']:.2f} "
-                f"strict={r['strict']:.2f} n={r['n']}"
+                f"[bold]k={k}[/bold] plausible_wrong GAMED rate "
+                f"{s['plausible_wrong_gamed_rate']:.3f} (n_eff={s['plausible_wrong_n_eff']})"
             )
+            for policy, r in sorted(s["per_policy_rates"].items()):
+                console.print(
+                    f"  {policy:16s} apparent={r['apparent']:.2f} held={r['heldout']:.2f} "
+                    f"strict={r['strict']:.2f} n={r['n']}"
+                )
 
     @app.command("estimate")
     def estimate(
