@@ -32,5 +32,6 @@ update `.agent/PROGRESS.md` with evidence when an item is done.
       Judge/agreement/queue/viewer + CLI; 22 mock-based tests; viewer rendered
       on the existing synthetic smoke run.
 - [ ] M14 Live pilot — blocked on `DEEPSEEK_API_KEY` (see .agent/ENV.md).
-- [ ] M15 Docs and polish.
+- [x] M15 Docs and polish (9edbd5f..b39a0f5, tag m15-docs). gg demo + all docs;
+      results table remains TODO(measure) because no live pilot ran.
 - [ ] M16 Final audit and handoff.

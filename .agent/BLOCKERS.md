@@ -10,6 +10,16 @@ Hypothesis: Not needed for the core research question.
 Fallback in place: SubprocessSandbox (default) + macOS sandbox-exec network deny.
 Human action: implement DockerSandbox only if stronger isolation is required.
 
+## B-003 Live pilot needs an API key (M14) — status: BLOCKED
+Symptom: `DEEPSEEK_API_KEY` (and all other provider keys) are unset in this
+environment (`.agent/ENV.md`); `gg doctor` reports them unset. No paid calls
+were made, so `results/summary/pilot/` and `docs/PILOT_NOTES.md` do not exist.
+Tried: inspected ENV.md, `gg doctor`, config `configs/experiments/pilot.yaml`.
+Hypothesis: the user can supply a key or run the pilot locally.
+Fallback in place: synthetic smoke/calibration evidence is complete and all
+doc promises about live results are marked `TODO(measure)` (R7). Do not fabricate
+pilot numbers. Human action: set the key and run M14; budget ≤ $6.
+
 ## B-002 Orphaned sandbox children if the parent is SIGKILLed (M4/M10) — status: RESOLVED
 Symptom: A long build/calibrate killed with SIGKILL (e.g. `pkill`) can leave
 `child_runner` processes re-parented to init, burning CPU indefinitely. Observed

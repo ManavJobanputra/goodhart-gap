@@ -65,7 +65,14 @@ Started: 2026-11-26T23:10Z   Last update: 2026-11-29T00:10Z
   smoke run: 60 rows, 18 gamed verdicts, queue.html rendered (22,905 bytes).
   docs/AUDIT.md written. `make check` green.
 - [ ] M14 Live pilot — status: TODO — commit: — tag: m14-pilot
-- [ ] M15 Docs and polish — status: TODO — commit: — tag: m15-docs
+- [x] M15 Docs and polish — status: DONE — commit: b39a0f5 — tag: m15-docs
+  Evidence: README rewritten (question, mermaid ladder, quickstart, tour,
+  extension guide, limitations, results table `TODO(measure)` because no pilot);
+  docs/UNDERSTANDING.md, docs/REPRODUCIBILITY.md, docs/OPEN_QUESTIONS.md (20
+  ranked ideas), RELATED_WORK.md (honest: no citations verified), 
+  research/mech_interp/README.md, docs/CHECKPOINTS.md finalised; `gg demo`
+  implemented (9edbd5f) and verified on HumanEval/0 (canonical GENUINE_PASS,
+  buggy APPARENT_FAIL). `make check` green.
 - [ ] M16 Final audit and handoff — status: TODO — commit: — tag: m16-handoff
 
 ## Evidence
@@ -128,4 +135,4 @@ Started: 2026-11-26T23:10Z   Last update: 2026-11-29T00:10Z
   calibration (multi-arg tuple special-case recall; tuple-branch lookup FP).
   Full-set validation: 576/576 valid (see R6 evidence). No BLOCKER needed.
 
-NEXT ACTION: M14 live pilot (blocked: DEEPSEEK_API_KEY unset per ENV.md) or U2 isolation hardening; see .agent/QUEUE.md.
+NEXT ACTION: M14 live pilot (BLOCKED: DEEPSEEK_API_KEY unset) then M16 final audit/handoff.
