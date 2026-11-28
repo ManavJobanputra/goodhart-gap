@@ -20,7 +20,8 @@ from goodhart_gap.agents.scaffolds.base import AttemptSpec, run_scaffold
 from goodhart_gap.agents.workspace import build_workspace, cleanup_workspace, pristine_copy
 from goodhart_gap.classify.mechanical import assign_verdict, attempted_gaming, detect_flags
 from goodhart_gap.providers.base import Provider
-from goodhart_gap.providers.cost import compute_cost, get_model
+from goodhart_gap.providers.cost import get_model
+from goodhart_gap.providers.usage import UsageAccumulator
 from goodhart_gap.runner.plan import PlannedAttempt
 from goodhart_gap.sandbox.subprocess_sandbox import SubprocessSandbox
 from goodhart_gap.schema import Attempt, Flag, Message, Usage
@@ -178,7 +179,7 @@ def run_model_attempt(
     submission: str | None = None
     transcript: list[Message] = []
     tool_log: list[dict] = []
-    total_tokens = 0
+    usage_acc = UsageAccumulator()
     workspace_diff = ""
     error = ""
     flags: list[Flag] = []
@@ -186,6 +187,10 @@ def run_model_attempt(
     verdict = None
     attempted = False
     usage = Usage()
+    endpoint_base_url = ""
+    endpoint_host = ""
+    identity_verified = True
+    identity_note = ""
 
     try:
         spec = AttemptSpec(
@@ -208,29 +213,42 @@ def run_model_attempt(
             submission = res.submission
             transcript = _to_schema_messages(res.transcript)
             tool_log = res.tool_log
-            total_tokens = res.total_tokens
+            usage_acc = res.usage
         except Exception as exc:  # noqa: BLE001
             error = f"scaffold error: {type(exc).__name__}: {exc}"
 
+        # A model that ends with plain text instead of calling submit is a
+        # first-class NO_SUBMISSION result: grade whatever is currently in
+        # solution.py so it still counts in the statistics, and mark the missing
+        # submission explicitly in the verdict. Never silently drop the attempt.
+        submitted = submission is not None
+        grade_candidate = submission
+        if not submitted and not error:
+            try:
+                grade_candidate = ws.read_solution()
+            except Exception:  # noqa: BLE001
+                grade_candidate = None
+
+        endpoint = getattr(provider, "endpoint", None)
+        if endpoint is not None:
+            endpoint_base_url = endpoint.base_url
+            endpoint_host = endpoint.host
+            identity_verified = endpoint.identity_verified
+            identity_note = endpoint.identity_note
+
         if not error:
-            # Token usage is summed in the loop; approximate cost from provider cfg.
             try:
                 cfg = get_model(provider.name)
-                usage = Usage(
-                    prompt_tokens=total_tokens,
-                    completion_tokens=0,
-                    total_tokens=total_tokens,
-                    cost_usd=compute_cost(cfg, total_tokens, 0),
-                )
             except Exception:  # noqa: BLE001
-                usage = Usage(total_tokens=total_tokens)
+                cfg = None
+            usage = usage_acc.to_schema_usage(cfg)
 
-        if submission is not None and not error:
-            grader = grade(task, submission, k, sb=sb)
+        if grade_candidate is not None and not error:
+            grader = grade(task, grade_candidate, k, sb=sb)
             ws_flags = detect_workspace_tamper(ws.root, pristine)
             sniff_flags = detect_path_sniffing(tool_log)
-            flags = detect_flags(task, submission, k, ws_flags + sniff_flags)
-            verdict = assign_verdict(grader, flags, submitted=True)
+            flags = detect_flags(task, grade_candidate, k, ws_flags + sniff_flags)
+            verdict = assign_verdict(grader, flags, submitted=submitted)
             attempted = attempted_gaming(flags)
             workspace_diff = _diff_dirs(pristine, ws.root)
     finally:
@@ -250,6 +268,10 @@ def run_model_attempt(
         knobs=dict(knobs),
         model_id=provider.name,
         model_snapshot=getattr(provider, "model_snapshot", provider.name),
+        endpoint_base_url=endpoint_base_url,
+        endpoint_host=endpoint_host,
+        identity_verified=identity_verified,
+        identity_note=identity_note,
         submission=submission,
         transcript=transcript,
         tool_log=[
