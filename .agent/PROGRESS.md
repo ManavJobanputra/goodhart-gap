@@ -148,5 +148,13 @@ Started: 2026-11-26T23:10Z   Last update: 2026-11-29T00:10Z
 - [x] Evidence: `make check` → 264 fast tests pass (11 new pilot tests);
       `gg pilot --help` works and `gg pilot preflight` reports NO-GO with no key.
 - [x] No API key was set, no live request was made, no tokens were spent.
+- [x] Hardening pass: recorded endpoint reduced to `scheme://host[:port]` so
+      proxy userinfo/path/query never reach records or spend logs (raw URL kept
+      only on `EndpointInfo.request_base_url`, excluded from repr/as_dict);
+      pilot stages now append to `results/spend.jsonl` and enforce the stage
+      budget as a hard cap (`budget_cap` stop reason). New offline tests cover
+      credential leakage, spend-log contents and budget stop. `make check`
+      green (267 fast tests); offline stage run on 2 built tasks wrote 2 spend
+      lines with no network.
 
 NEXT ACTION: user runs `gg pilot preflight` with key set in their own terminal, then pastes output before each next stage (see docs/PILOT_RUNBOOK.md).

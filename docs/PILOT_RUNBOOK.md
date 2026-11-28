@@ -50,7 +50,11 @@ uv run gg pilot run         # gated; stop any time with: touch .agent/STOP
 - `micro`/`smoke` write `results/summary/pilot/last_stage.json` and a run under
   `results/runs/pilot-<stage>-<hash>/`. Every attempt record contains prompt,
   completion and cache-hit tokens, computed cost, endpoint host/model and an
-  `identity_verified` flag.
+  `identity_verified` flag. Each attempt also appends one entry to
+  `results/spend.jsonl` (token split, cost, endpoint host — never the key or
+  the raw URL).
+- A stage also hard-stops at its `budget_usd` cap with `stopped_reason=budget_cap`,
+  in addition to the error/rate-limit/cost/token/never-submit gates.
 - `plan` refuses to run unless the smoke report exists and has attempts. It
   updates the committed pilot config with a measured budget (`≤ $6`).
 - `run` uses the committed config. `touch .agent/STOP` halts before the next
