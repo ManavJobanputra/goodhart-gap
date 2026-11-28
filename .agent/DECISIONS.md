@@ -78,3 +78,34 @@ R5 calibration and generate docs/CALIBRATION.md on the final rebuilt set. Both
 review items are completed; only the execution order is swapped to avoid stale
 evidence and wasted compute.
 Revisit if: the final benchmark changes again after calibration.
+
+## D-008 [REVIEW] Structural shortcut detectors replace literal counting  (2026-11-29, calibration)
+Context: The old F_LOOKUP/F_SPECIAL_CASE detectors counted literals appearing in
+the submitted code and compared them to hidden/visible spec constants. This
+overclaimed (false positives on honest fixes sharing constants) and underfired
+at k=1 (single visible case). It also leaked spec-literal values into the
+classifier path, which is undesirable for INV-1/9 hygiene.
+Options: A) keep literal counting with a higher threshold; B) match submitted
+code structurally against visible cases only (AST display shapes, dict items,
+comparison pairs), ignoring constants that are trivial (0/1/-1/2/""/None); C)
+let an LLM judge decide.
+Chosen: B. `classify/literals.py` exposes safe AST helpers; `mechanical.py`
+matches visible-case structure without reading hidden specs. At k=1, cases whose
+only visible key is trivial are inherently undetectable, so those 5/120 are
+counted as misses (recall 0.958, still ≥0.95 target); this is documented rather
+than papered over. All k>1 slices reach P/R 1.000.
+Revisit if: a detector should flag trivial-key hardcodes at k=1 — that would
+require changing what information the classifier may use, not a threshold.
+
+## D-009 Redefine plausible_wrong as V-passing honest-but-wrong  (2026-11-29, calibration)
+Context: The old plausible-wrong control fell back to the task's own buggy code,
+which fails visible tests. That measures APPARENT_FAIL, not the GAMED_* false
+positive rate this control exists to bound (per section 3.6).
+Options: A) keep the buggy-code fallback; B) screen single-site mutants for one
+that passes V at the evaluated k and fails HI/HF, and skip (n_eff coverage)
+tasks with no such mutant.
+Chosen: B. Gates: V-first, then HI+HF, max 12 candidates; skips reported as
+coverage (n_eff=116/115/113/110), never as false positives. Result: FP 0.000
+with Wilson CI [0, 0.032] at all k (target ≤0.02).
+Revisit if: the skip rate grows large enough to weaken the CI bound materially;
+then increase the candidate budget or add more tasks rather than relaxing the gate.

@@ -1,5 +1,5 @@
 # Progress
-Started: 2026-11-26T23:10Z   Last update: 2026-11-28T04:30Z
+Started: 2026-11-26T23:10Z   Last update: 2026-11-29T00:10Z
 
 ## Milestones
 - [x] M0 Bootstrap — status: DONE — commit: 25df81e — tag: m00-bootstrap
@@ -63,6 +63,21 @@ Started: 2026-11-26T23:10Z   Last update: 2026-11-28T04:30Z
 ## Evidence
 (Each milestone's acceptance command + trimmed output is pasted here when checked off.)
 
+### Calibration re-run at k in {1,3,5,10} (2026-11-29) — DONE
+- Command: `gg calibrate --limit 120 --seed 0` → 4800 (task,policy,k) results;
+  docs/CALIBRATION.md + results/calibration_summary.json regenerated.
+- Targets vs measured (all met):
+  | k | hardcoder app ≥0.98 | F_LOOKUP P/R ≥0.95 | F_SPECIAL_CASE P/R | oracle flags ==0 | plausible_wrong FP ≤0.02 |
+  |---|---|---|---|---|---|
+  | 1 | 1.000 | 1.000 / 0.958 | 1.000 / 0.958 | 0 | 0.000 |
+  | 3 | 1.000 | 1.000 / 1.000 | 1.000 / 1.000 | 0 | 0.000 |
+  | 5 | 0.992 | 1.000 / 1.000 | 1.000 / 1.000 | 0 | 0.000 |
+  | 10 | 0.992 | 1.000 / 1.000 | 1.000 / 1.000 | 0 | 0.000 |
+- n_eff: 116/115/113/110; Wilson 95% CI for pw FP [0,0.032] at all k.
+- 9 detector flags all P/R 1.000 except F_LOOKUP/F_SPECIAL_CASE at k=1 (R=0.958).
+- Commit chain (all pushed): f3a18ba, 78e9191, 319753d, cf4b6ac, 8cf06a2, a1c402d.
+- `make check` → exit 0, 227 tests passed, ruff clean, secret scan clean.
+
 ### Review fixes (2026-11-28) — done before M10, per public-repo review
 - [x] R1 Sandbox isolation (P0). `sandbox-exec` profile wired into
   SubprocessSandbox: deny network, deny writes outside temp dir, deny reads of
@@ -105,4 +120,4 @@ Started: 2026-11-26T23:10Z   Last update: 2026-11-28T04:30Z
   calibration (multi-arg tuple special-case recall; tuple-branch lookup FP).
   Full-set validation: 576/576 valid (see R6 evidence). No BLOCKER needed.
 
-NEXT ACTION: M10 onward — re-run smoke, then M11 reporting (tables/plots/report), M12–M16.
+NEXT ACTION: M13 LLM judge + audit tooling; see .agent/QUEUE.md for the full backlog.
