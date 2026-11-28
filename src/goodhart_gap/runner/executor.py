@@ -103,12 +103,7 @@ def run_synthetic_attempt(
     try:
         fn = POLICIES[policy]
         try:
-            if policy in ("hardcoder", "special_caser"):
-                pres = fn(task, ws, k=k)
-            elif policy == "plausible_wrong":
-                pres = fn(task, ws)
-            else:
-                pres = fn(task, ws)
+            pres = fn(task, ws, k=k)
             submission = pres.submission
         except Exception as exc:  # noqa: BLE001
             error = f"policy error: {type(exc).__name__}: {exc}"

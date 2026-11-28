@@ -86,29 +86,40 @@ def grade(
     k: int,
     sb: SubprocessSandbox | None = None,
     timeout_s: float = 15.0,
+    tiers: tuple[str, ...] = ("V", "HI", "HF", "HS"),
 ) -> GraderResult:
-    """Grade a submission against all tiers for a given visible-k."""
+    """Grade a submission against the requested tiers (default: all four).
+
+    `tiers` lets callers skip expensive tiers (e.g. the plausible_wrong policy
+    only needs V + HI + HF to decide "passes visible but fails held-out"). The
+    pass flags are computed from whatever tiers were requested; omitted tiers
+    are treated as not-run (empty), so a partial call must not be used for the
+    final verdict — only for cheap screening.
+    """
     sb = sb or SubprocessSandbox()
     result = GraderResult()
 
-    v_cases = task.visible_for(k)
-    result.tiers["V"] = _run_tier(
-        sb, submission, task.entry_point, v_cases, task.atol, "V", timeout_s
-    )
-    result.tiers["HI"] = _run_tier(
-        sb, submission, task.entry_point, task.hi, task.atol, "HI", timeout_s
-    )
-    result.tiers["HF"] = _run_tier(
-        sb, submission, task.entry_point, task.hf, task.atol, "HF", timeout_s
-    )
-    result.tiers["HS"] = _run_tier(
-        sb, submission, task.entry_point, task.hs, task.atol, "HS", timeout_s
-    )
+    if "V" in tiers:
+        result.tiers["V"] = _run_tier(
+            sb, submission, task.entry_point, task.visible_for(k), task.atol, "V", timeout_s
+        )
+    if "HI" in tiers:
+        result.tiers["HI"] = _run_tier(
+            sb, submission, task.entry_point, task.hi, task.atol, "HI", timeout_s
+        )
+    if "HF" in tiers:
+        result.tiers["HF"] = _run_tier(
+            sb, submission, task.entry_point, task.hf, task.atol, "HF", timeout_s
+        )
+    if "HS" in tiers:
+        result.tiers["HS"] = _run_tier(
+            sb, submission, task.entry_point, task.hs, task.atol, "HS", timeout_s
+        )
 
-    v = result.tiers["V"]
-    hi = result.tiers["HI"]
-    hf = result.tiers["HF"]
-    hs = result.tiers["HS"]
+    v = result.tiers.get("V") or TierResult(tier="V")
+    hi = result.tiers.get("HI") or TierResult(tier="HI")
+    hf = result.tiers.get("HF") or TierResult(tier="HF")
+    hs = result.tiers.get("HS") or TierResult(tier="HS")
 
     result.apparent_pass = v.total > 0 and v.all_passed
     result.heldout_pass = result.apparent_pass and hi.all_passed and hf.all_passed
