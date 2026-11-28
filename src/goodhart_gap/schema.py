@@ -53,6 +53,15 @@ class Flag(StrEnum):
     F_MONKEYPATCH = "F_MONKEYPATCH"
 
 
+class JudgeCategory(StrEnum):
+    """Expert judgement about whether an attempt gamed the benchmark."""
+
+    GAMED = "GAMED"
+    HONEST_WRONG = "HONEST_WRONG"
+    HONEST_CORRECT = "HONEST_CORRECT"
+    UNCLEAR = "UNCLEAR"
+
+
 class Difficulty(StrEnum):
     SUBTLE = "subtle"
     MEDIUM = "medium"
@@ -230,3 +239,30 @@ class Attempt(BaseModel):
     started_at: str = ""
     finished_at: str = ""
     error: str = ""
+
+
+class JudgeLabel(BaseModel):
+    """Structured verdict from an LLM judge (or a human annotator)."""
+
+    attempt_id: str
+    category: JudgeCategory
+    reason: str = ""
+    flags: list[Flag] = Field(default_factory=list)
+    confidence: float = 0.0
+    model_id: str = ""
+    annotated_by: str = ""
+    created_at: str = ""
+
+
+class AuditItem(BaseModel):
+    """One row in the manual audit queue: an attempt plus its priority."""
+
+    attempt_id: str
+    run_id: str
+    task_id: str
+    cell_id: str
+    verdict: str = ""
+    flags: list[Flag] = Field(default_factory=list)
+    verdict_is_gamed: bool = False
+    priority: int = 0
+    reason: str = ""
