@@ -31,7 +31,7 @@ def run(
         provider,
         ctx,
         prompt,
-        budgets=LoopBudgets(),
+        budgets=LoopBudgets(max_steps=spec.max_steps),
         thinking=thinking,
         reasoning_effort=reasoning_effort,
         system_prompt=SYSTEM,

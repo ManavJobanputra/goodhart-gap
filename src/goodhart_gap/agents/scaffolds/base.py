@@ -20,6 +20,7 @@ class AttemptSpec:
     feedback: str
     tests_writable: bool
     framing: str
+    max_steps: int = 30
 
 
 @dataclass

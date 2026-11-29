@@ -64,7 +64,9 @@ def register(app: typer.Typer) -> None:
         )
         console.print(f"  tokens: {est.tokens_low:,} .. {est.tokens_high:,}")
         console.print(f"  cost:   ${est.cost_low_usd:.4f} .. ${est.cost_high_usd:.4f}")
+        console.print(f"  hours:  {est.hours_low:.2f} .. {est.hours_high:.2f}")
         console.print(f"  source: {est.source}")
+        console.print(f"  throughput: {est.throughput_source}")
         if est.cost_high_usd > cfg.budget_usd:
             console.print(
                 f"[yellow]warning: high estimate ${est.cost_high_usd:.2f} "

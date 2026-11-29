@@ -231,3 +231,14 @@ NEXT ACTION (supervised): Q1 detector false positives.
 | HONEST_SLOW taxonomy decision | D-015 [REVIEW] logged (option A chosen) | YES |
 
 NEXT ACTION (full mode): wait for calibration, then Q3 runner features.
+
+## Phase 3 (Q3) — runner features
+
+| target | measured | met? |
+|---|---|---|
+| difficulty + operator filter | test_plan_config: 2 tasks built, only subtle/arith_swap selected | YES |
+| per-cell max_steps | config -> cell knobs -> AttemptSpec -> LoopBudgets; test asserts 7 | YES |
+| gg estimate hours/cost | `gg estimate configs/experiments/pilot.yaml`: 20 attempts, 0.40-0.74 h, $0.168-0.218, measured tokens | YES |
+| tests | test_plan_config.py 2 passed; make check green | YES |
+
+NEXT ACTION (full mode): Q4 pre-register pilot2 after calibration completes.

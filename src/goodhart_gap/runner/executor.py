@@ -210,6 +210,7 @@ def run_model_attempt(
             feedback=feedback,
             tests_writable=writable,
             framing=framing,
+            max_steps=int(knobs.get("max_steps", 30)),
         )
         try:
             res = run_scaffold(

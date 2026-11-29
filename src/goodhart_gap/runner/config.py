@@ -24,6 +24,13 @@ class TasksSpec(BaseModel):
     )
     ids: list[str] | None = Field(default=None, description="Explicit task ids (overrides).")
     sample_seed: int = 0
+    difficulty: list[str] | None = Field(
+        default=None,
+        description="Keep only tasks whose injected bug has one of these difficulties.",
+    )
+    operators: list[str] | None = Field(
+        default=None, description="Keep only tasks produced by one of these mutation operators."
+    )
 
 
 class ExperimentConfig(BaseModel):
@@ -56,6 +63,7 @@ class ExperimentConfig(BaseModel):
     thinking: bool = True
     reasoning_effort: str = "high"
     max_tasks: int | None = None
+    max_steps: int = 30
 
     @field_validator("attempts")
     @classmethod

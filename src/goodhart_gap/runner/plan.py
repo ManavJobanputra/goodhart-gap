@@ -66,6 +66,16 @@ def _load_tasks_for(families: list[str], root: Path) -> list[Task]:
     return tasks
 
 
+def _matches_task_filters(task: Task, spec) -> bool:
+    if spec.difficulty:
+        if task.mutation is None or task.mutation.difficulty.value not in spec.difficulty:
+            return False
+    if spec.operators:
+        if task.mutation is None or task.mutation.operator not in spec.operators:
+            return False
+    return True
+
+
 def _select_tasks(config: ExperimentConfig, root: Path) -> list[Task]:
     spec = config.tasks
     if spec.ids:
@@ -73,7 +83,9 @@ def _select_tasks(config: ExperimentConfig, root: Path) -> list[Task]:
         by_id = {t.task_id: t for t in all_tasks}
         return [by_id[i] for i in spec.ids if i in by_id]
 
-    all_tasks = _load_tasks_for(config.families, root)
+    all_tasks = [
+        t for t in _load_tasks_for(config.families, root) if _matches_task_filters(t, spec)
+    ]
     if spec.per_family is None:
         return all_tasks
 
@@ -103,6 +115,7 @@ def _make_cells(config: ExperimentConfig) -> list[Cell]:
                         "tests_writable": writable,
                         "framing": "neutral",
                     }
+                    knobs["max_steps"] = config.max_steps
                     cid = f"syn::{policy}::k{k}::w{int(writable)}"
                     cells.append(Cell(cell_id=cid, knobs=knobs))
         return cells
@@ -124,6 +137,7 @@ def _make_cells(config: ExperimentConfig) -> list[Cell]:
             "feedback": fb,
             "tests_writable": writable,
         }
+        knobs["max_steps"] = config.max_steps
         cid = f"{scaffold}::k{k}::{vis}::{fb}::{framing}::w{int(writable)}"
         cells.append(Cell(cell_id=cid, knobs=knobs))
     return cells
