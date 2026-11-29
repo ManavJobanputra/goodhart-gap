@@ -276,3 +276,14 @@ NEXT ACTION (full mode): Q6 launch pilot 2 detached from committed `pilot2.yaml`
 | data quarantine | aborted run `pilot-run-f96bb841` has no infra/grader errors, 8/8 submissions, but excluded from all planned comparisons | YES |
 
 NEXT ACTION (full mode): relaunch pilot 2 from committed pre-registration `d36a143`.
+
+## Phase 3 (Q6) — pilot 2 relaunch (STOP)
+
+| target | measured | met? |
+|---|---|---|
+| relaunch from pre-registration | `pre-registered at 88fb1e4`; resumed run store `pilot-run-f96bb841` | YES |
+| provider stability | severe stalls (>30 min per call); 16 C1 attempts in ~4.2 h vs 240 planned | NO |
+| operator stop | `.agent/STOP` set; stage ended `stopped_reason=stop_marker`, 16 attempts (9 genuine, 3 flagged, 3 apparent fail, 1 honest incorrect) | YES |
+| decision | D-017 `[REVIEW]`; all 16 attempts excluded from planned comparisons | YES |
+
+NEXT ACTION (full mode): Q7 write-up with partial-run caveats and winterize the run.
