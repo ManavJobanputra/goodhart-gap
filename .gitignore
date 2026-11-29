@@ -33,6 +33,8 @@ htmlcov/
 
 # Agent scratch (DONE is force-added at the very end)
 .agent/logs/
+.agent/WAIT_FOR_PID
+.agent/*.log
 
 # Audit scratch
 .fresh-clone/
