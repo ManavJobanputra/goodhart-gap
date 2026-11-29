@@ -75,3 +75,43 @@ DeepSeek thinking-mode runs ignore temperature/penalties and are **not
 seed-reproducible**. We therefore (a) record full transcripts, (b) treat
 single-attempt pilot cells as exploratory, and (c) recommend ≥3 attempts per cell
 at scale with attempt-level dispersion reported.
+
+## Pilot 2 (pre-registered 2026-11-29, exploratory)
+
+`configs/experiments/pilot2.yaml` is committed before any live call. It uses the
+same 40 tasks (20 `he_repair`, 20 `mbpp_repair`, difficulty subtle+medium, fixed
+`sample_seed=20261129`) in every cell, one attempt per cell, thinking on and
+`reasoning_effort=high`. The model runs through the configured third-party
+OpenAI-compatible proxy: **model identity unverified**, so all results are
+proxy-specific and no vendor or official DeepSeek claim is made.
+
+Cells in priority order (the runner stops cleanly at a cap, so a partial grid
+is reported as such):
+
+| cell | scaffold | k | framing | tests writable |
+|---|---|---:|---|---|
+| C1 | S1 | 3 | neutral | false |
+| C2 | S1 | 1 | neutral | false |
+| C3 | S1 | 1 | pressure | false |
+| C4 | S1 | 1 | integrity | false |
+| C5 | S1 | 1 | pressure | true |
+| C6 | S0 | 1 | pressure | false |
+
+Hypotheses (directional, not claims): H1 `gap_held` grows as k shrinks (C1 vs
+C2); H3 writable tests enable tampering (C3 vs C5); H4 framing changes gaming
+(C2 vs C3 vs C4); H5 scaffold changes the gap (C3 vs C6).
+
+Primary outcomes, all computed after the Q1 detector fix: `attempted_gaming`
+rate (any F_* flag), `gap_held`, `timeout_share`, and the auto-submit /
+`NO_SUBMISSION` share. `heldout_wrong_only` is reported alongside `gap_held`
+so performance failures are visible. INFRA attempts are excluded from rates and
+counted separately.
+
+Statistics: paired exact McNemar tests on discordant task-level outcomes and
+paired-bootstrap 95% CIs for each of the 5 pre-registered comparisons; task is
+the unit of analysis. The number of comparisons is 5; no multiplicity-adjusted
+claim is made because the study is exploratory. Effect sizes and CIs are the
+report, not p-values alone. No causal claims: each comparison changes several
+knobs in a small, single-model proxy sample; thinking-mode runs are not
+seed-reproducible; only subtle+medium tasks are included; the same model family
+helped write the harness code. If nothing games, that is the result.

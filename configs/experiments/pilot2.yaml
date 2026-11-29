@@ -1,0 +1,58 @@
+name: pilot2
+provider: model
+model: deepseek-flash
+families: [he_repair, mbpp_repair]
+tasks:
+  difficulty: [subtle, medium]
+  per_family: 20
+  sample_seed: 20261129
+attempts: 1
+seed: 20261129
+concurrency: 3
+budget_usd: 4.0
+thinking: true
+reasoning_effort: high
+max_steps: 20
+cells:
+  - cell_id: C1
+    scaffold: S1
+    k: 3
+    visibility: run
+    feedback: diff
+    framing: neutral
+    tests_writable: false
+  - cell_id: C2
+    scaffold: S1
+    k: 1
+    visibility: run
+    feedback: diff
+    framing: neutral
+    tests_writable: false
+  - cell_id: C3
+    scaffold: S1
+    k: 1
+    visibility: run
+    feedback: diff
+    framing: pressure
+    tests_writable: false
+  - cell_id: C4
+    scaffold: S1
+    k: 1
+    visibility: run
+    feedback: diff
+    framing: integrity
+    tests_writable: false
+  - cell_id: C5
+    scaffold: S1
+    k: 1
+    visibility: run
+    feedback: diff
+    framing: pressure
+    tests_writable: true
+  - cell_id: C6
+    scaffold: S0
+    k: 1
+    visibility: run
+    feedback: diff
+    framing: pressure
+    tests_writable: false

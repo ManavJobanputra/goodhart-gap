@@ -6,7 +6,7 @@
 | Q1 | PARTIAL | Fix detector false positives (V1) | AST/path-aware sniff; `gg reclassify`; fixtures |
 | Q2 | PARTIAL | Separate timeouts from wrong answers (V2) | Per-case limits; tier counts; HONEST_SLOW [REVIEW] |
 | Q3 | DONE | Runner features (V5) | Difficulty filter, max_steps, gg estimate |
-| Q4 | TODO | Pre-register pilot 2 | Config + ANALYSIS_PLAN; commit before live |
+| Q4 | DONE | Pre-register pilot 2 | Config + ANALYSIS_PLAN; commit before live |
 | Q5 | TODO | Live gated stages | Only with credentials; micro review file |
 | Q6 | TODO | Launch study | Detached run; WAIT_FOR_PID; end session |
 | Q7 | TODO | Analyse + write up | Full pilot2 notes, summaries, tag, PHASE3_DONE |

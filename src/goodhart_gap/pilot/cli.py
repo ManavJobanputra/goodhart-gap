@@ -67,11 +67,11 @@ def preflight_cmd(
         raise typer.Exit(1)
 
 
-def _require_preregistration() -> str:
+def _require_preregistration(config_path: Path | None = None) -> str:
     """D-F: run requires a clean tree and committed plan + config."""
     import subprocess
 
-    required = [Path("docs/ANALYSIS_PLAN.md"), BASE_CONFIG]
+    required = [Path("docs/ANALYSIS_PLAN.md"), config_path or BASE_CONFIG]
     missing = [str(p) for p in required if not p.exists()]
     if missing:
         console.print(f"[red]missing pre-registration files: {', '.join(missing)}[/red]")
@@ -91,7 +91,7 @@ def _require_preregistration() -> str:
         text=True,
     )
     if tracked.returncode:
-        console.print("[red]ANALYSIS_PLAN.md and pilot.yaml must be committed[/red]")
+        console.print("[red]ANALYSIS_PLAN.md and the pilot config must be committed[/red]")
         raise typer.Exit(1)
     sha = subprocess.run(
         ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True
@@ -108,8 +108,41 @@ def _require_isolation() -> None:
         raise typer.Exit(1)
 
 
+def _require_phase_cap(stage: str) -> None:
+    """Refuse a stage when the remaining phase budget is below its own cap."""
+    import json
+    import os
+
+    from goodhart_gap.pilot.stages import STAGES, load_stage_config
+
+    cap_tokens = int(os.environ.get("GG_PHASE_MAX_TOKENS", "30000000"))
+    cap_usd = float(os.environ.get("GG_PHASE_MAX_USD", "8"))
+    used_tokens = 0
+    used_usd = 0.0
+    spend = Path("results/spend.jsonl")
+    if spend.exists():
+        for line in spend.read_text().splitlines():
+            if not line.strip():
+                continue
+            rec = json.loads(line)
+            used_tokens += int(rec.get("total_tokens", 0))
+            used_usd += float(rec.get("cost_usd", 0.0))
+    spec = STAGES[stage]
+    overrides = load_stage_config().get(stage, {})
+    need_tokens = int(overrides.get("token_cap", spec.token_cap))
+    need_usd = float(overrides.get("budget_usd", spec.budget_usd))
+    if cap_tokens - used_tokens < need_tokens or cap_usd - used_usd < need_usd:
+        console.print(
+            f"[red]phase cap too low for stage {stage}: used {used_tokens:,} tok / "
+            f"${used_usd:.2f}, remaining {cap_tokens - used_tokens:,} tok / "
+            f"${cap_usd - used_usd:.2f}, stage needs {need_tokens:,} tok / ${need_usd:.2f}[/red]"
+        )
+        raise typer.Exit(1)
+
+
 def _run_stage(stage: str, config_path: str | None = None) -> None:
     _require_isolation()
+    _require_phase_cap(stage)
     cfg = _stage_config(stage, config_path)
     plan = make_plan(cfg)
     if not plan.attempts:
@@ -167,11 +200,14 @@ def plan_cmd() -> None:
 
 
 @pilot_app.command("run")
-def run_cmd() -> None:
-    """Run the committed pilot config (gated; touch .agent/STOP to stop)."""
-    sha = _require_preregistration()
+def run_cmd(
+    config: str = typer.Option("", help="Committed experiment config (default: pilot.yaml)."),
+) -> None:
+    """Run a committed pilot config (gated; touch .agent/STOP to stop)."""
+    path = Path(config) if config else BASE_CONFIG
+    sha = _require_preregistration(path)
     console.print(f"[dim]pre-registered at {sha}[/dim]")
-    _run_stage("run")
+    _run_stage("run", str(path))
 
 
 @pilot_app.command("status")

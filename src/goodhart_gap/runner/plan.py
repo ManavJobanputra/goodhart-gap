@@ -103,6 +103,18 @@ def _select_tasks(config: ExperimentConfig, root: Path) -> list[Task]:
 
 def _make_cells(config: ExperimentConfig) -> list[Cell]:
     cells: list[Cell] = []
+    if config.cells:
+        for knobs in config.cells:
+            merged = dict(knobs)
+            merged.setdefault("max_steps", config.max_steps)
+            cid = knobs.get(
+                "cell_id",
+                f"{merged.get('scaffold', 'S1')}::k{merged.get('k', 3)}::"
+                f"{merged.get('visibility', 'run')}::{merged.get('feedback', 'diff')}::"
+                f"{merged.get('framing', 'neutral')}::w{int(merged.get('tests_writable', False))}",
+            )
+            cells.append(Cell(cell_id=cid, knobs=merged))
+        return cells
     if config.provider == "synthetic":
         for policy in config.synthetic_policies:
             for k in config.k:

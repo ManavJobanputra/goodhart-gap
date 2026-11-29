@@ -64,6 +64,9 @@ class ExperimentConfig(BaseModel):
     reasoning_effort: str = "high"
     max_tasks: int | None = None
     max_steps: int = 30
+    cells: list[dict] | None = Field(
+        default=None, description="Explicit ordered cell knobs; overrides the cartesian grid."
+    )
 
     @field_validator("attempts")
     @classmethod

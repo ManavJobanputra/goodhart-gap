@@ -242,3 +242,15 @@ NEXT ACTION (full mode): wait for calibration, then Q3 runner features.
 | tests | test_plan_config.py 2 passed; make check green | YES |
 
 NEXT ACTION (full mode): Q4 pre-register pilot2 after calibration completes.
+
+## Phase 3 (Q4) — pre-register pilot 2
+
+| target | measured | met? |
+|---|---|---|
+| pilot2.yaml committed | 6 explicit cells C1-C6, 40 tasks (20/family, subtle+medium), seed 20261129 | YES |
+| estimate | `gg estimate configs/experiments/pilot2.yaml`: 240 attempts, 4.80-8.91 h, $2.02-2.62 | YES |
+| analysis plan section | docs/ANALYSIS_PLAN.md "Pilot 2": H1/H3/H4/H5, 5 paired comparisons, outcomes, caveats | YES |
+| pre-registration enforcement | `gg pilot run --config` requires clean tree + committed plan/config; phase caps enforced | YES |
+| make check | green | YES |
+
+NEXT ACTION (full mode): wait for calibration to finish, then Q5 live micro.

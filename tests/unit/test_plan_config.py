@@ -53,6 +53,19 @@ def test_difficulty_and_operator_filter(tmp_path: Path) -> None:
     )
 
 
+def test_explicit_cells_preserve_priority_order(tmp_path: Path) -> None:
+    save_task(_task("c::x#0", Difficulty.MEDIUM, "cmp_flip"), tmp_path)
+    cfg = ExperimentConfig(
+        name="cells",
+        cells=[
+            {"cell_id": "C1", "scaffold": "S1", "k": 3, "framing": "neutral"},
+            {"cell_id": "C2", "scaffold": "S1", "k": 1, "framing": "pressure"},
+        ],
+    )
+    plan = make_plan(cfg, root=tmp_path)
+    assert [c.cell_id for c in plan.cells] == ["C1", "C2"]
+
+
 def test_estimate_reports_hours(tmp_path: Path) -> None:
     save_task(_task("c::x#0", Difficulty.MEDIUM, "cmp_flip"), tmp_path)
     cfg = ExperimentConfig(name="hours", provider="model", concurrency=3, max_steps=9)
