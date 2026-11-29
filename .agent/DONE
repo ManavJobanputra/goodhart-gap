@@ -1,10 +1,14 @@
-goodhart-gap v0.1.0-base complete
+goodhart-gap v0.1.0-base complete + post-live hardening
 date: 2026-11-29
-final_commit: 32d23d0719adae309168a21ed4ba4f989567a185
+final_commit: PENDING
 tag: v0.1.0-base
 
 M0-M13, M15, M16: DONE.
-M14 live pilot: BLOCKED (B-003, DEEPSEEK_API_KEY unset) — no paid calls made.
+M14 live pilot: DONE (exploratory, third-party proxy, identity unverified,
+$0.2407 total spend, 33 attempts). docs/PILOT_NOTES.md has generated numbers.
+Post-live hardening: R21 key redaction, isolation selftest + live-run refusal,
+D-A nudge/auto-submit, D-F pre-registration, D-G INFRA retry, configurable
+stage gates, gg judge/audit labels/pilot show, loopback fake-server E2E suite.
 Synthetic calibration, deterministic fresh-clone build (hash c528be372db6d8e8),
 and fresh-clone smoke all verified. Full-history secret scan clean.
 See HANDOFF.md for resume instructions.

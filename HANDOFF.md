@@ -1,7 +1,8 @@
 # Handoff — goodhart-gap v0.1.0-base
 
 Date: 2026-11-29. Tag: `v0.1.0-base`. This is a **research foundation**, not a
-paper. No live model pilot has run; all live-result claims are `TODO(measure)`.
+paper. A small live pilot did run through a third-party proxy (model identity
+unverified); all results are exploratory and reported in `docs/PILOT_NOTES.md`.
 
 ## What is done
 
@@ -9,7 +10,7 @@ paper. No live model pilot has run; all live-result claims are `TODO(measure)`.
 |---|---|---|
 | M0–M12 | DONE | see `.agent/PROGRESS.md`; tags `m00`–`m12` |
 | M13 judge + audit | DONE | 22 mock tests; viewer rendered on smoke run (`m13-judge`) |
-| M14 live pilot | **BLOCKED** | `DEEPSEEK_API_KEY` unset (`B-003`); no paid calls |
+| M14 live pilot | DONE (exploratory) | 33 attempts, $0.2407; 20-task single cell, gap_held=0.100, proxy identity unverified |
 | M15 docs | DONE | README, UNDERSTANDING, REPRODUCIBILITY, OPEN_QUESTIONS, AUDIT, `gg demo` (`m15-docs`) |
 | M16 audit | DONE | this file; fresh-clone test; full-history secret scan |
 
@@ -30,26 +31,27 @@ paper. No live model pilot has run; all live-result claims are `TODO(measure)`.
 
 ## Blocked / not done
 
-- **B-003 Live pilot (M14).** No provider key in this environment. Part A
-  (offline fixes) is complete: full token split/cost accounting, NO_SUBMISSION
-  grading, configurable endpoint/model identity with "unverified" labels, and
-  gated stages (`gg pilot preflight|micro|smoke|plan|run`). Part B is user-run;
-  exact commands are in `docs/PILOT_RUNBOOK.md`. No live calls have been made.
+- **B-003 Live pilot** RESOLVED: preflight/micro/smoke/plan/run completed via
+  the user-approved third-party proxy, $0.2407 total, no rate limits. Results
+  are proxy-specific and identity-unverified; `docs/PILOT_NOTES.md` records them.
+  The two NO_SUBMISSION attempts predate D-A (nudge + auto-submit); a rerun on
+  the current harness would not drop them.
 - **B-001 Docker backend** is an optional stub (`NotImplementedError`, listed in
   BLOCKERS, `xfail(strict=True)` test). Subprocess + macOS sandbox-exec is the
   default backend.
 - **RELATED_WORK.md** intentionally contains no citations; none were fetched and
   verified. Fill it by reading real abstracts before any publication claim.
-- **Commit count** is 118 (RUNBOOK suggested ≥150). History is not rewritten;
+- **Commit count** is 140 (RUNBOOK suggested ≥150). History is not rewritten;
   future work should keep commits small and conventional.
 
 ## How to resume
 
 1. Read `.agent/RUNBOOK.md` §1/§6, `.agent/PROGRESS.md`, `git log --oneline -15`.
-2. If a key is available: run M14 (pilot) → analysis → fill README results table
-   from `gg report` output only.
-3. If not: pursue `docs/OPEN_QUESTIONS.md`, harden isolation further, or extend
-   procedural families. Re-run `gg calibrate` after any prompt/tier change.
+2. Read `docs/PILOT_NOTES.md`; optional rerun on the official DeepSeek endpoint
+   for `identity_verified=true`, and/or widen to more cells from
+   `docs/OPEN_QUESTIONS.md` items 14-15.
+3. Re-run `gg calibrate` after any prompt/tier change; `gg doctor --selftest`
+   verifies isolation before any live work.
 4. Follow the operating contract: `make check` green before every commit, stage
    explicit paths, push after each commit, never force-push, never commit secrets.
 
