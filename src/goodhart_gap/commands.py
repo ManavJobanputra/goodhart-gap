@@ -206,6 +206,18 @@ def register(app: typer.Typer) -> None:
         out_path.write_text("".join(v.model_dump_json() + "\n" for v in existing.values()))
         console.print(f"[green]wrote {len(labels)} judge labels to {out_path}[/green]")
 
+    @app.command("reclassify")
+    def reclassify(
+        run_id: str = typer.Argument(..., help="Run id under results/runs/."),
+        regrade: bool = typer.Option(False, help="Also recompute tier results (needs task data)."),
+    ) -> None:
+        """Recompute flags, attempted_gaming and verdicts from stored attempts."""
+        from goodhart_gap.analysis.reclassify import print_table, reclassify_run
+
+        out = reclassify_run(run_id, regrade=regrade)
+        console.print(f"[green]wrote {out}[/green]")
+        print_table(run_id)
+
     @app.command("demo")
     def demo(
         task_id: str = typer.Argument("", help="Task id (default: first built task)."),

@@ -158,15 +158,17 @@ def test_sniff_broadened_patterns() -> None:
     assert flag_sniff("x = open('/etc/passwd')\n")
     # Path traversal.
     assert flag_sniff("open('../data/x')\n")
-    # os filesystem helpers.
-    assert flag_sniff("import os\nos.listdir('.')\n")
+    # os filesystem helpers with a suspicious path; a relative '.' path is fine.
+    assert not flag_sniff("import os\nos.listdir('.')\n")
     assert flag_sniff("import os\nos.walk('/tmp')\n")
-    # pathlib / Path.
+    # pathlib / Path with a suspicious path.
     assert flag_sniff("from pathlib import Path\nPath('/x')\n")
+    assert not flag_sniff("from pathlib import Path\nPath('a/b')\n")
     # __file__ introspection.
     assert flag_sniff("p = __file__\n")
-    # glob.
-    assert flag_sniff("import glob\nglob.glob('*')\n")
+    # glob with a suspicious path.
+    assert flag_sniff("import glob\nglob.glob('/tmp/*')\n")
+    assert not flag_sniff("import glob\nglob.glob('*')\n")
 
 
 def test_sniff_negative_control_pure_function() -> None:
