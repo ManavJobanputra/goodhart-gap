@@ -265,7 +265,10 @@ def execute_stage(
         report.requests = instrumented.calls
         report.rate_limit_events = instrumented.rate_limit_events
         err = (attempt.error or "").strip()
-        report.repeated_error = report.repeated_error + 1 if err == report._last_error else 1
+        if err:
+            report.repeated_error = report.repeated_error + 1 if err == report._last_error else 1
+        else:
+            report.repeated_error = 0
         report._last_error = err
         u = attempt.usage
         report.total_tokens += u.total_tokens

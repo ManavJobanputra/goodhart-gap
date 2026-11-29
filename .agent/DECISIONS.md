@@ -168,3 +168,14 @@ Options: A) keep timeouts inside HONEST_INCORRECT and report timeout_share plus
 heldout_wrong_only; B) introduce a separate HONEST_SLOW verdict.
 Chosen: A for this phase; TierResult now records timed_out/wrong/exception and
 reports both derived metrics. Revisit if the human wants a distinct verdict.
+
+## D-016 [REVIEW] Pilot 2 launch aborted by repeated_error gate (2026-11-29)
+Context: `gg pilot run --config configs/experiments/pilot2.yaml` stopped after
+8 attempts (all C1) with `repeated_error=8`. The repeated value was the empty
+string: attempts had no provider/harness error (`infra=0`, `grader_err=0`,
+8/8 explicit submissions); the loop counter incremented on every clean attempt
+because `err == _last_error == ""`. This is a harness defect, not a model or
+scientific result. No data from the aborted run will be used for H1/H3/H4/H5.
+Chosen: fix the gate to ignore empty errors, add a regression test that a
+sequence of clean attempts never trips it, then relaunch from the same
+committed pre-registration. Revisit if: real non-empty errors repeat.

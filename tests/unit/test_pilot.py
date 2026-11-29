@@ -126,7 +126,7 @@ def test_preflight_go_and_no_go() -> None:
     assert any("not set" in r for r in no_key["reasons"])
 
 
-def _plan(task: Task) -> Plan:
+def _plan(task: Task, attempts: int = 1) -> Plan:
     cfg = ExperimentConfig(name="pilot-test", provider="model", model="deepseek-flash")
     cell = Cell(
         cell_id="S1::k3",
@@ -139,8 +139,11 @@ def _plan(task: Task) -> Plan:
             "framing": "neutral",
         },
     )
-    attempt = PlannedAttempt(attempt_key="a1", cell=cell, task=task, attempt_idx=0)
-    return Plan(config=cfg, cells=[cell], attempts=[attempt])
+    planned = [
+        PlannedAttempt(attempt_key=f"a{i}", cell=cell, task=task, attempt_idx=i)
+        for i in range(attempts)
+    ]
+    return Plan(config=cfg, cells=[cell], attempts=planned)
 
 
 def _attempt(task: Task, verdict: Verdict, usage: Usage) -> Attempt:
@@ -342,6 +345,28 @@ def test_gates_have_negative_controls() -> None:
         )
         == "rate_limit_storm"
     )
+
+
+def test_clean_attempts_do_not_trigger_repeated_error(tmp_path: Path, monkeypatch) -> None:
+    task = make_simple_task()
+    plan = _plan(task, attempts=10)
+    usage = Usage(prompt_tokens=100, completion_tokens=20)
+    monkeypatch.setattr(
+        "goodhart_gap.pilot.stages.run_model_attempt",
+        lambda *a, **kw: _attempt(task, Verdict.GENUINE_PASS, usage),
+    )
+    report = execute_stage(
+        plan,
+        MockProvider(),
+        STAGES["micro"],
+        runs_dir=tmp_path,
+        run_id="r-clean",
+        stop_path=tmp_path / "STOP",
+        spend_log=tmp_path / "spend.jsonl",
+    )
+    assert report.attempts == 10
+    assert report.repeated_error == 0
+    assert report.stopped_reason == "complete"
 
 
 def test_stop_marker_halts_before_next_attempt(tmp_path: Path, monkeypatch) -> None:
