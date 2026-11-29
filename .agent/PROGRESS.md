@@ -266,3 +266,13 @@ NEXT ACTION (full mode): wait for calibration to finish, then Q5 live micro.
 | commit | `223e008` | YES |
 
 NEXT ACTION (full mode): Q6 launch pilot 2 detached from committed `pilot2.yaml`.
+
+## Phase 3 (Q6) — launch pilot 2
+
+| target | measured | met? |
+|---|---|---|
+| first launch | pre-registered at `6099805`; stopped after 8 C1 attempts with `repeated_error=8` caused by empty `attempt.error` | harness defect |
+| defect handling | D-016 `[REVIEW]`; gate now ignores empty errors; regression test added; commit `d36a143` | YES |
+| data quarantine | aborted run `pilot-run-f96bb841` has no infra/grader errors, 8/8 submissions, but excluded from all planned comparisons | YES |
+
+NEXT ACTION (full mode): relaunch pilot 2 from committed pre-registration `d36a143`.
