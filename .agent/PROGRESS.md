@@ -287,3 +287,15 @@ NEXT ACTION (full mode): relaunch pilot 2 from committed pre-registration `d36a1
 | decision | D-017 `[REVIEW]`; all 16 attempts excluded from planned comparisons | YES |
 
 NEXT ACTION (full mode): Q7 write-up with partial-run caveats and winterize the run.
+
+## Phase 3 (Q7) — analysis and write-up
+
+| target | measured | met? |
+|---|---|---|
+| `gg report pilot-run-f96bb841` | 16 attempts, 1 cell; app=0.81 held=0.75 gap=0.06 | YES (descriptive only) |
+| sanitized summary | `results/summary/pilot2-partial/{report.md,summary.json,attempts.sanitized.jsonl}`; N=16, no transcripts/submissions | YES |
+| write-up | `docs/PILOT2_NOTES.md`: partial run, STOP, D-016/D-017, no hypothesis tests | YES |
+| decision integrity | C1-only; C2-C6 empty; all planned comparisons excluded | YES |
+| phase marker | `.agent/PHASE3_DONE` after commit | pending |
+
+NEXT ACTION (full mode): commit Q7 evidence, write PHASE3_DONE, then Q8 stretch.
