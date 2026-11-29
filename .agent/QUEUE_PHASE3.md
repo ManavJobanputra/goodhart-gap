@@ -7,9 +7,9 @@
 | Q2 | DONE | Separate timeouts from wrong answers (V2) | Per-case limits; tier counts; HONEST_SLOW [REVIEW] |
 | Q3 | DONE | Runner features (V5) | Difficulty filter, max_steps, gg estimate |
 | Q4 | DONE | Pre-register pilot 2 | Config + ANALYSIS_PLAN; commit before live |
-| Q5 | TODO | Live gated stages | Only with credentials; micro review file |
+| Q5 | DONE | Live gated stages | preflight GO, micro GO; `results/pilot2/micro_review.md` |
 | Q6 | TODO | Launch study | Detached run; WAIT_FOR_PID; end session |
 | Q7 | TODO | Analyse + write up | Full pilot2 notes, summaries, tag, PHASE3_DONE |
 | Q8 | TODO | Conflict-task design (stretch) | After Q7 only |
 
-MODE: SUPERVISED — one unit per session. End with `UNIT <id> <status>. NEXT: <id>`.
+MODE: FULL — continue Q5→Q8 in one session.

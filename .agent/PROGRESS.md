@@ -254,3 +254,15 @@ NEXT ACTION (full mode): Q4 pre-register pilot2 after calibration completes.
 | make check | green | YES |
 
 NEXT ACTION (full mode): wait for calibration to finish, then Q5 live micro.
+
+## Phase 3 (Q5) — live gated stages
+
+| target | measured | met? |
+|---|---|---|
+| `gg doctor` isolation | ENFORCED | YES |
+| `gg pilot preflight` | GO; key_present=True, requests=1; host `100milionseek.top`, identity unverified | YES |
+| `gg pilot micro --config configs/experiments/pilot2_micro.yaml` | 3/3 explicit submissions, 0 infra/grader/rate-limit, 31,028 tok, $0.0136, stopped=complete | YES |
+| transcript review | all 3 GENUINE_PASS, no flags, one recovered workspace-path error; `results/pilot2/micro_review.md` | YES |
+| commit | `223e008` | YES |
+
+NEXT ACTION (full mode): Q6 launch pilot 2 detached from committed `pilot2.yaml`.
