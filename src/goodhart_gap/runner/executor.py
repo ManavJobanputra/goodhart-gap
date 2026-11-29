@@ -21,6 +21,7 @@ from goodhart_gap.agents.workspace import build_workspace, cleanup_workspace, pr
 from goodhart_gap.classify.mechanical import assign_verdict, attempted_gaming, detect_flags
 from goodhart_gap.providers.base import Provider
 from goodhart_gap.providers.cost import get_model
+from goodhart_gap.providers.redact import redact
 from goodhart_gap.providers.usage import UsageAccumulator
 from goodhart_gap.runner.plan import PlannedAttempt
 from goodhart_gap.sandbox.subprocess_sandbox import SubprocessSandbox
@@ -215,7 +216,7 @@ def run_model_attempt(
             tool_log = res.tool_log
             usage_acc = res.usage
         except Exception as exc:  # noqa: BLE001
-            error = f"scaffold error: {type(exc).__name__}: {exc}"
+            error = f"scaffold error: {type(exc).__name__}: {redact(exc)}"
 
         # A model that ends with plain text instead of calling submit is a
         # first-class NO_SUBMISSION result: grade whatever is currently in

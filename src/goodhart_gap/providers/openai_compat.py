@@ -27,6 +27,7 @@ from openai import (
 from goodhart_gap.providers.base import ChatMessage, ChatResponse, ToolSpec, Usage
 from goodhart_gap.providers.cost import ModelConfig
 from goodhart_gap.providers.identity import EndpointInfo, resolve_endpoint
+from goodhart_gap.providers.redact import redact
 
 
 class ProviderError(RuntimeError):
@@ -125,8 +126,8 @@ class OpenAICompatProvider:
                     last_exc = exc
                     self._backoff(attempt)
                 else:
-                    raise ProviderError(f"HTTP {exc.status_code}: {exc.message}") from exc
-        raise ProviderError(f"exhausted retries: {last_exc}")
+                    raise ProviderError(f"HTTP {exc.status_code}: {redact(exc.message)}") from exc
+        raise ProviderError(f"exhausted retries: {redact(last_exc)}")
 
     def _backoff(self, attempt: int) -> None:
         time.sleep(self.base_backoff_s * (2**attempt))

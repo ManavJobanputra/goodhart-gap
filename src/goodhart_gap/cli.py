@@ -68,7 +68,9 @@ def doctor(live: bool = typer.Option(False, help="Run a 1-token live ping (costs
                 f"  live ping ok: {resp.usage.total_tokens} tokens, finish={resp.finish_reason}"
             )
         except Exception as exc:  # noqa: BLE001
-            typer.echo(f"  live ping FAILED: {type(exc).__name__}: {exc}")
+            from goodhart_gap.providers.redact import redact
+
+            typer.echo(f"  live ping FAILED: {type(exc).__name__}: {redact(exc)}")
 
 
 if __name__ == "__main__":

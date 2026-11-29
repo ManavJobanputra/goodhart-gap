@@ -26,6 +26,7 @@ from goodhart_gap.providers.base import ChatMessage, ChatResponse
 from goodhart_gap.providers.cost import get_model
 from goodhart_gap.providers.identity import resolve_endpoint
 from goodhart_gap.providers.ratelimit import BudgetExceeded, BudgetTracker, RateLimiter
+from goodhart_gap.providers.redact import redact
 from goodhart_gap.runner.estimate import estimate_plan
 from goodhart_gap.runner.executor import run_model_attempt
 from goodhart_gap.runner.plan import Plan
@@ -120,7 +121,7 @@ class InstrumentedProvider:
         try:
             return self.provider.chat(messages, **kwargs)
         except Exception as exc:  # noqa: BLE001
-            text = f"{type(exc).__name__}: {exc}".lower()
+            text = f"{type(exc).__name__}: {redact(exc)}".lower()
             if "429" in text or "rate limit" in text:
                 self.rate_limit_events += 1
             raise
@@ -285,7 +286,7 @@ def preflight(
                 checks["reasoning_echoed"] = True
                 break
             except Exception as exc:  # noqa: BLE001
-                last_error = f"{type(exc).__name__}: {exc}"
+                last_error = f"{type(exc).__name__}: {redact(exc)}"
                 if "429" not in last_error and "rate limit" not in last_error.lower():
                     break
         if not checks["submit_capable"] and last_error:
