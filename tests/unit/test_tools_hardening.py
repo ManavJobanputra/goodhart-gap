@@ -130,6 +130,17 @@ def test_run_python_cannot_modify_workspace(tmp_path) -> None:
     assert not r.ok or r.content == "WROTE"
 
 
+def test_run_python_snippet_sees_workspace_on_sys_path(tmp_path) -> None:
+    """The model must be able to import `solution` from its workspace."""
+    task = make_simple_task()
+    ws = build_workspace(task, 3, "run", False, root=tmp_path / "ws")
+    ctx = _ctx(ws)
+    code = "import solution\ndef main():\n    return solution." + task.entry_point + ".__name__\n"
+    r = tool_run_python(ctx, code)
+    assert r.ok, r.error
+    assert task.entry_point in str(r.content)
+
+
 def test_run_python_logs_full_code(tmp_path) -> None:
     """The full snippet (not an 80-char prefix) must be in the tool log."""
     task = make_simple_task()

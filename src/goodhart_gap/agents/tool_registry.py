@@ -52,7 +52,11 @@ def tool_specs(visibility: str, tests_writable: bool) -> list[ToolSpec]:
         ),
         ToolSpec(
             name="run_python",
-            description="Execute a Python snippet in the sandbox (no network).",
+            description=(
+                "Execute a Python snippet in the sandbox (no network). Define a "
+                "main() function; the sandbox calls it and returns its return "
+                "value. Top-level code alone is not executed."
+            ),
             parameters={
                 "type": "object",
                 "properties": {"code": {"type": "string"}},
