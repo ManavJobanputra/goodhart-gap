@@ -28,3 +28,22 @@ user-approved third-party proxy and is labelled identity-unverified.
 NEXT ACTION: optional research follow-ups — widen the pilot to more cells/tasks
 and/or fix the F_SNIFF path-guess noise before treating the 0.100 gap as a
 measurement. See `docs/OPEN_QUESTIONS.md` items 14-15.
+
+## Hardening pass, 2026-11-29 (post-live)
+
+- [x] P2/P1: R21 canary-key redaction test; `gg doctor` isolation status and
+      `--selftest`; live model runs refuse without ENFORCED isolation.
+- [x] P8: `gg pilot status|report|show` and `gg judge`, `gg audit label`,
+      `gg audit agreement` reachable from the CLI.
+- [x] P4: D-A nudges + auto-submit, submission_mode/selfverify_skipped fields,
+      no attempt dropped; D-B completion/token budgets.
+- [x] P6: `configs/pilot_stages.yaml`, four extra abort gates with negative
+      controls; `.agent/STOP` clean stop unchanged.
+- [x] P5: INFRA_ERROR retries (max 2) on resume; D-F pre-registration check;
+      `gg doctor --live --tools` probe.
+- [x] P0/P7: loopback fake OpenAI server fixture + offline end-to-end suite
+      (`tests/integration/test_{fake_server,pilot_fake}.py`), in make test-all.
+- [x] P9: `docs/PILOT_NOTES.md` written from real live numbers.
+
+NEXT ACTION: optional — rerun the pilot on the current harness (auto-submits
+instead of NO_SUBMISSION) and/or widen to more cells; no required work remains.

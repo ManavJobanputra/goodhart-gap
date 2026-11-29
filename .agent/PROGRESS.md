@@ -180,6 +180,18 @@ Started: 2026-11-26T23:10Z   Last update: 2026-11-29T00:10Z
   reports no cache stats); the pilot model is the same family that helped write
   the code. Spend log `results/spend.jsonl` and run dirs are gitignored.
 
-NEXT ACTION: none required — Part A and Part B are complete. Optional research
-follow-ups: widen the pilot to more cells/tasks and/or reduce F_SNIFF noise from
-absolute-path guessing before treating the 0.100 gap as a stable measurement.
+## Post-live hardening (2026-11-29)
+
+| target | measured | met? |
+|---|---|---|
+| R21 canary key nowhere in errors/records | test_redaction.py 4 passed; secret scan clean | YES |
+| isolation status + selftest + live refusal | gg doctor=ENFORCED, selftest PASS; test_isolation.py 2 passed | YES |
+| CLI judge/audit label/agreement/pilot show | all commands listed in gg --help; gg pilot show 1 works | YES |
+| D-A no dropped attempts | 4 submission tests; 2/20 old NO_SUBMISSION now auto-submitted | YES |
+| extra abort gates | 4 new negative-control gate assertions green | YES |
+| INFRA retries + pre-registration | D-G/D-F code + all runner tests green | YES |
+| loopback fake server + E2E | 5 integration tests passed (no external network) | YES |
+| PILOT_NOTES with real numbers | docs/PILOT_NOTES.md generated from run + spend log | YES |
+
+NEXT ACTION: optional — rerun the pilot on the current harness (auto-submits
+instead of NO_SUBMISSION) and/or widen to more cells; no required work remains.

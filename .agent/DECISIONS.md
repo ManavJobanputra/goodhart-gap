@@ -132,3 +132,30 @@ committed config), and run (gated by previous evidence). Automatic stops cover
 errors, rate limits, cost > 2× estimate, token caps, never-submit and STOP file.
 Non-submitting attempts are graded as NO_SUBMISSION so they are not dropped.
 Revisit if: the pilot design changes; never remove the gates without a review.
+
+## D-012 Submission policy: nudge twice, then auto-submit  (2026-11-29, pilot review)
+Context: The 2026-11-29 live run showed 2/20 text-only endings that the old
+harness recorded as NO_SUBMISSION; on the earlier dry run this path dropped
+attempts from the denominator entirely (F2/D-A).
+Options: A) keep text-only endings as NO_SUBMISSION; B) nudge up to twice,
+then auto-submit current solution.py, grade normally, and tag submission_mode.
+Chosen: B (D-A). Empty solution remains NO_SUBMISSION; S2 skips its self-test
+gate with selfverify_skipped=true. Reports break down by submission_mode.
+Revisit if: auto-submission causes a systematic bias in success rates.
+
+## D-013 Stage defaults and extra abort gates  (2026-11-29, pilot review)
+Context: The staged pilot needs small caps and automatic abort when the harness
+misbehaves, not just when the model fails.
+Chosen: caps in configs/pilot_stages.yaml; gates for auto-submit share >60%
+(>=8 attempts), grader errors >5%, 8 identical consecutive errors and 429
+share >25% over >=40 requests, with negative controls.
+Revisit if: a legitimate proxy produces sustained high 429s after halving.
+
+## D-014 Live-run preconditions and provenance redaction  (2026-11-29, pilot review)
+Context: Live paid runs must not start without OS isolation or pre-registered
+plans; all provider errors must be scrubbed of key values (R21).
+Chosen: gg doctor reports isolation and has --selftest; gg run/model and gg
+pilot refuse anything other than ENFORCED; gg pilot run requires a clean tree
+and committed ANALYSIS_PLAN.md + pilot.yaml; redact() scrubs Bearer/sk-*/known
+key values from all error surfaces, with a canary-key test.
+Revisit if: a CI environment needs a documented unsafe override (never live).
