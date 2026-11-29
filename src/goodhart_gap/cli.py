@@ -64,6 +64,15 @@ def doctor(
     for name in ("DEEPSEEK_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY"):
         typer.echo(f"  {name}: {'set' if os.environ.get(name) else 'unset'}")
 
+    from goodhart_gap.pilot.caps import effective_concurrency, load_phase_caps
+
+    caps = load_phase_caps()
+    typer.echo(
+        f"  phase caps: {caps.remaining_tokens:,}/{caps.max_tokens:,} tok, "
+        f"${caps.remaining_usd:.2f}/${caps.max_usd:.2f} left; "
+        f"concurrency={effective_concurrency(3)} (GG_MAX_PARALLEL-GG_RESERVED_SLOTS)"
+    )
+
     if live:
         if not os.environ.get("DEEPSEEK_API_KEY"):
             typer.echo("  live ping skipped: DEEPSEEK_API_KEY not set")

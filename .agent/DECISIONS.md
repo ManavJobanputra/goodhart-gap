@@ -191,3 +191,16 @@ Chosen: do not treat this as a completed study. Exclude all 16 attempts from
 H1/H3/H4/H5; document it as an infrastructure-limited partial run and keep
 pilot 2 open for a future rerun on a stable endpoint. No prompts/tiers/tasks
 were changed. Revisit if: a reliable DeepSeek endpoint is available.
+
+## D-018 Phase-cap stop and effective-concurrency formula (2026-11-30, Q3 gap)
+Context: the Phase 3 contract requires `GG_PHASE_MAX_TOKENS`/`GG_PHASE_MAX_USD`
+enforced cumulatively and effective concurrency = min(config,
+GG_MAX_PARALLEL - GG_RESERVED_SLOTS). Q3 had only the start-refusal check; the
+runner did not stop mid-stage on the phase cap and the concurrency formula was
+unimplemented.
+Chosen: new `pilot/caps.py` (`PhaseCaps`, `load_phase_caps`,
+`effective_concurrency`); `execute_stage` uses the formula and stops with
+`stopped_reason=phase_cap` once cumulative spend would exceed the phase cap;
+`gg doctor`/`gg pilot preflight` print remaining caps and concurrency. Tests in
+`tests/unit/test_phase_caps.py` (accumulation, formula, mid-stage stop, negative
+control). No prompts/tiers/tasks changed.

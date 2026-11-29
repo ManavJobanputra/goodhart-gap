@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from goodhart_gap.pilot.caps import effective_concurrency, load_phase_caps
 from goodhart_gap.providers.base import ChatMessage, ChatResponse
 from goodhart_gap.providers.cost import get_model
 from goodhart_gap.providers.identity import resolve_endpoint
@@ -231,8 +232,9 @@ def execute_stage(
     store = AttemptStore(runs_dir / run_id)
     pending = [a for a in plan.attempts if not store.already_done(a.attempt_key)]
     sb = sandbox_factory() if sandbox_factory else SubprocessSandbox(poll_interval_s=0.01)
-    limiter = RateLimiter(max_concurrency=spec.concurrency)
+    limiter = RateLimiter(max_concurrency=effective_concurrency(spec.concurrency))
     budget = BudgetTracker(cap_usd=spec.budget_usd, log_path=spend_log)
+    phase = load_phase_caps(spend_log)
     endpoint = report.endpoint
     stop = False
 
@@ -295,6 +297,12 @@ def execute_stage(
         except BudgetExceeded:
             stop = True
             report.stopped_reason = "budget_cap"
+            continue
+        if phase.exceeded(
+            phase.used_tokens + report.total_tokens, phase.used_usd + report.spend_usd
+        ):
+            stop = True
+            report.stopped_reason = "phase_cap"
             continue
         reason = _gates(report, spec)
         if reason:

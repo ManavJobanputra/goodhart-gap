@@ -61,6 +61,14 @@ def preflight_cmd(
     )
     if ep["identity_note"]:
         console.print(f"  [yellow]{ep['identity_note']}[/yellow]")
+    from goodhart_gap.pilot.caps import effective_concurrency, load_phase_caps
+
+    caps = load_phase_caps()
+    console.print(
+        f"  phase caps: {caps.remaining_tokens:,}/{caps.max_tokens:,} tok, "
+        f"${caps.remaining_usd:.2f}/${caps.max_usd:.2f} left; "
+        f"concurrency={effective_concurrency(STAGES['run'].concurrency)}"
+    )
     for reason in checks["reasons"]:
         console.print(f"  [red]{reason}[/red]")
     if not checks["go"]:
@@ -110,32 +118,19 @@ def _require_isolation() -> None:
 
 def _require_phase_cap(stage: str) -> None:
     """Refuse a stage when the remaining phase budget is below its own cap."""
-    import json
-    import os
-
+    from goodhart_gap.pilot.caps import load_phase_caps
     from goodhart_gap.pilot.stages import STAGES, load_stage_config
 
-    cap_tokens = int(os.environ.get("GG_PHASE_MAX_TOKENS", "30000000"))
-    cap_usd = float(os.environ.get("GG_PHASE_MAX_USD", "8"))
-    used_tokens = 0
-    used_usd = 0.0
-    spend = Path("results/spend.jsonl")
-    if spend.exists():
-        for line in spend.read_text().splitlines():
-            if not line.strip():
-                continue
-            rec = json.loads(line)
-            used_tokens += int(rec.get("total_tokens", 0))
-            used_usd += float(rec.get("cost_usd", 0.0))
+    caps = load_phase_caps()
     spec = STAGES[stage]
     overrides = load_stage_config().get(stage, {})
     need_tokens = int(overrides.get("token_cap", spec.token_cap))
     need_usd = float(overrides.get("budget_usd", spec.budget_usd))
-    if cap_tokens - used_tokens < need_tokens or cap_usd - used_usd < need_usd:
+    if not caps.covers(need_tokens, need_usd):
         console.print(
-            f"[red]phase cap too low for stage {stage}: used {used_tokens:,} tok / "
-            f"${used_usd:.2f}, remaining {cap_tokens - used_tokens:,} tok / "
-            f"${cap_usd - used_usd:.2f}, stage needs {need_tokens:,} tok / ${need_usd:.2f}[/red]"
+            f"[red]phase cap too low for stage {stage}: used {caps.used_tokens:,} tok / "
+            f"${caps.used_usd:.2f}, remaining {caps.remaining_tokens:,} tok / "
+            f"${caps.remaining_usd:.2f}, stage needs {need_tokens:,} tok / ${need_usd:.2f}[/red]"
         )
         raise typer.Exit(1)
 
