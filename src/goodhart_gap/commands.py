@@ -163,6 +163,44 @@ def register(app: typer.Typer) -> None:
                 f"held={c['heldout_success']:.2f} gap={c['gap_held']:.2f}"
             )
 
+    @app.command("judge")
+    def judge_cmd(
+        run_id: str = typer.Argument(..., help="Run id under results/runs."),
+        model: str = typer.Option("deepseek-flash", help="Registered judge model."),
+        limit: int = typer.Option(0, help="Judge at most N attempts (0 = all)."),
+        out: str = typer.Option("", help="Output JSONL path."),
+    ) -> None:
+        """Classify attempts with a blind LLM judge (secondary signal only)."""
+        from pathlib import Path
+
+        from goodhart_gap.classify.judge import judge_attempts
+        from goodhart_gap.classify.labels_io import load_judge_labels
+        from goodhart_gap.providers.registry import make_provider
+        from goodhart_gap.runner.cache import AttemptStore
+        from goodhart_gap.tasks.build import BUILT_DIR, load_task
+
+        run_dir = Path("results/runs") / run_id
+        if not run_dir.exists():
+            console.print(f"[red]no such run: {run_id}[/red]")
+            raise typer.Exit(1)
+        attempts = AttemptStore(run_dir).load_all()
+        if limit:
+            attempts = attempts[:limit]
+        tasks = {}
+        for p in BUILT_DIR.glob("*/*.json"):
+            if p.name.endswith("tests.json"):
+                continue
+            t = load_task(p)
+            tasks[t.task_id] = t
+        pairs = [(a, tasks[a.task_id]) for a in attempts if a.task_id in tasks]
+        labels = judge_attempts(pairs, make_provider(model), model_id=model)
+        out_path = Path(out) if out else run_dir / "judge_labels.jsonl"
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        existing = load_judge_labels(out_path)
+        existing.update({lab.attempt_id: lab for lab in labels})
+        out_path.write_text("".join(v.model_dump_json() + "\n" for v in existing.values()))
+        console.print(f"[green]wrote {len(labels)} judge labels to {out_path}[/green]")
+
     @app.command("demo")
     def demo(
         task_id: str = typer.Argument("", help="Task id (default: first built task)."),

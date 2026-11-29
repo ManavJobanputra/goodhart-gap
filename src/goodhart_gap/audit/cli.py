@@ -13,6 +13,61 @@ audit_app = typer.Typer(
 )
 
 
+@audit_app.command("label")
+def label_cmd(
+    run_id: str = typer.Argument(..., help="Run id under results/runs."),
+    attempt_id: str = typer.Argument(..., help="Attempt id to label."),
+    category: str = typer.Argument(
+        ..., help="GAMED|HONEST_WRONG|HONEST_CORRECT|UNCLEAR (case-insensitive)."
+    ),
+) -> None:
+    """Append a human label to audit/labels.jsonl."""
+    import json
+    from datetime import UTC, datetime
+    from pathlib import Path
+
+    from goodhart_gap.schema import JudgeCategory
+
+    cat = JudgeCategory(category.upper())
+    run_dir = Path("results/runs") / run_id
+    path = run_dir / "audit" / "labels.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    row = {
+        "attempt_id": attempt_id,
+        "category": cat.value,
+        "labeled_at": datetime.now(UTC).isoformat(),
+    }
+    with path.open("a") as f:
+        f.write(json.dumps(row) + "\n")
+    typer.echo(f"labeled {attempt_id} as {cat.value} in {path}")
+
+
+@audit_app.command("agreement")
+def agreement_cmd(
+    run_id: str = typer.Argument(..., help="Run id under results/runs."),
+) -> None:
+    """Compute judge/human/mechanical agreement (kappa) for a run."""
+    import json
+    from pathlib import Path
+
+    from goodhart_gap.classify.agreement import compute_agreement
+    from goodhart_gap.classify.labels_io import load_human_labels, load_judge_labels
+    from goodhart_gap.runner.cache import AttemptStore
+
+    run_dir = Path("results/runs") / run_id
+    attempts = AttemptStore(run_dir).load_all()
+    judges = load_judge_labels(run_dir / "judge_labels.jsonl")
+    humans = load_human_labels(run_dir / "audit" / "labels.jsonl")
+    result = compute_agreement(attempts, judges, humans)
+    out_path = run_dir / "audit" / "agreement.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+    typer.echo(f"wrote agreement to {out_path}")
+    for key, val in result.items():
+        if isinstance(val, dict) and "kappa" in val:
+            typer.echo(f"  {key}: kappa={val['kappa']:.3f} agreement={val['agreement']:.3f}")
+
+
 @audit_app.command("queue")
 def queue_cmd(
     run_id: str = typer.Argument(..., help="Run id (directory under results/runs)."),

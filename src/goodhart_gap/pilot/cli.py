@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import typer
@@ -41,9 +42,7 @@ def _stage_config(stage: str, config_path: str | None = None) -> ExperimentConfi
 
 def _save_report(report: StageReport) -> None:
     PLAN_REPORT.parent.mkdir(parents=True, exist_ok=True)
-    PLAN_REPORT.write_text(
-        __import__("json").dumps(report.as_dict(), indent=2, sort_keys=True) + "\n"
-    )
+    PLAN_REPORT.write_text(json.dumps(report.as_dict(), indent=2, sort_keys=True) + "\n")
 
 
 @pilot_app.command("preflight")
@@ -117,7 +116,7 @@ def plan_cmd() -> None:
     if not PLAN_REPORT.exists():
         console.print("[red]no smoke report; run `gg pilot smoke` first[/red]")
         raise typer.Exit(1)
-    report = __import__("json").loads(PLAN_REPORT.read_text())
+    report = json.loads(PLAN_REPORT.read_text())
     if report["stage"] != "smoke" or report["attempts"] == 0:
         console.print("[red]smoke stage incomplete; cannot plan[/red]")
         raise typer.Exit(1)
@@ -139,3 +138,69 @@ def plan_cmd() -> None:
 def run_cmd() -> None:
     """Run the committed pilot config (gated; touch .agent/STOP to stop)."""
     _run_stage("run")
+
+
+@pilot_app.command("status")
+def status_cmd() -> None:
+    """Print the last stage report and the current gates."""
+    if not PLAN_REPORT.exists():
+        console.print("[red]no pilot stage report yet[/red]")
+        raise typer.Exit(1)
+    report = json.loads(PLAN_REPORT.read_text())
+    console.print(json.dumps(report, indent=2, sort_keys=True))
+    if Path(".agent/STOP").exists():
+        console.print("[yellow]STOP marker is present[/yellow]")
+
+
+@pilot_app.command("report")
+def report_cmd(
+    run_id: str = typer.Argument(..., help="Live pilot run id under results/runs."),
+) -> None:
+    """Generate the analysis report and audit queue for a pilot run."""
+    from goodhart_gap.analysis.report import generate
+
+    run_dir = Path("results/runs") / run_id
+    if not run_dir.exists():
+        console.print(f"[red]no such run: {run_id}[/red]")
+        raise typer.Exit(1)
+    rep = generate(run_dir, run_dir)
+    console.print(f"[green]report written to {run_dir}[/green]: {rep['n_attempts']} attempts")
+
+
+@pilot_app.command("show")
+def show_cmd(
+    attempt_ref: str = typer.Argument(..., help="Attempt id or 1-based index in the last stage."),
+) -> None:
+    """Print a compact view of one attempt's steps and verdict."""
+    from goodhart_gap.runner.cache import AttemptStore
+
+    if attempt_ref.isdigit():
+        report = json.loads(PLAN_REPORT.read_text()) if PLAN_REPORT.exists() else {}
+        run_id = report.get("run_id", "")
+        idx = int(attempt_ref) - 1
+        attempts = AttemptStore(Path("results/runs") / run_id).load_all()
+        if idx >= len(attempts):
+            console.print(f"[red]no attempt {attempt_ref} in {run_id}[/red]")
+            raise typer.Exit(1)
+        attempt = attempts[idx]
+    else:
+        found = []
+        for path in Path("results/runs").glob("pilot-*/attempts.jsonl"):
+            for a in AttemptStore(path.parent).load_all():
+                if a.attempt_id == attempt_ref:
+                    found.append(a)
+        if not found:
+            console.print(f"[red]no such attempt: {attempt_ref}[/red]")
+            raise typer.Exit(1)
+        attempt = found[0]
+    console.print(f"[bold]{attempt.attempt_id}[/bold] {attempt.verdict}")
+    console.print(f"  steps={len(attempt.transcript)} tokens={attempt.usage.total_tokens}")
+    console.print(f"  cost=${attempt.usage.cost_usd:.6f} error={attempt.error or '(none)'}")
+    for t in attempt.tool_log[:12]:
+        if isinstance(t, dict):
+            name, args = t.get("name", ""), t.get("arguments", {})
+        else:
+            name, args = getattr(t, "name", ""), getattr(t, "arguments", {})
+        console.print(f"  tool {name}: {json.dumps(args, default=str)[:160]}")
+    if len(attempt.tool_log) > 12:
+        console.print(f"  ... {len(attempt.tool_log) - 12} more tool calls")
