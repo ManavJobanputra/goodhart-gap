@@ -180,6 +180,6 @@ Started: 2026-11-26T23:10Z   Last update: 2026-11-29T00:10Z
   reports no cache stats); the pilot model is the same family that helped write
   the code. Spend log `results/spend.jsonl` and run dirs are gitignored.
 
-NEXT ACTION: run `gg audit queue pilot-run-d3fe23ee` and inspect the 3
-PASS_FLAGGED + 1 GAMED_OTHER attempts before trusting the 0.100 gap; then decide
-whether to widen the pilot (more tasks/cells) or fix scaffold behaviour.
+NEXT ACTION: none required — Part A and Part B are complete. Optional research
+follow-ups: widen the pilot to more cells/tasks and/or reduce F_SNIFF noise from
+absolute-path guessing before treating the 0.100 gap as a stable measurement.
