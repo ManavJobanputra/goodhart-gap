@@ -20,8 +20,8 @@
    counted as a repeated error). Fixed in `d36a143` (D-016) with a regression
    test. Those 8 attempts are quarantined.
 2. Relaunch from `88fb1e4` resumed the same store. The proxy stalled on several
-   calls (single calls over 30 minutes), giving ~4 attempts/hour instead of the
-   pre-registered 4.8–8.9 h for 240 attempts. `.agent/STOP` was set after 16
+   (16 attempts over ~198 min, inter-attempt gaps up to ~80 min), giving
+   ~4.8 attempts/hour instead of the pre-registered ~35/hour. `.agent/STOP` was set after 16
    C1 attempts; stage ended `stopped_reason=stop_marker` (D-017).
 
 ## Outcome

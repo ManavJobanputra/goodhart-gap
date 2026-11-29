@@ -17,9 +17,10 @@ Pilot 2 was pre-registered in `configs/experiments/pilot2.yaml` and
   attempts are quarantined.
 - After the fix, the relaunch resumed the same run store with `.agent/STOP`
   available. The proxy endpoint (`100milionseek.top`, model
-  `deepseek-v4.1-flash-free`, **identity unverified**) stalled repeatedly —
-  some single provider calls took over 30 minutes. At 16 attempts (all C1)
-  in about 4.2 wall hours, `.agent/STOP` was set and the stage ended cleanly
+  `deepseek-v4.1-flash-free`, **identity unverified**) ran far below the
+  estimate: 16 attempts (all C1) spanned ~198 minutes with inter-attempt gaps
+  up to ~80 minutes, i.e. ~4.8 attempts/hour versus the pre-registered
+  ~35/hour. `.agent/STOP` was set and the stage ended cleanly
   with `stopped_reason=stop_marker` (D-017).
 - Total for the relaunch segment: 16 attempts, 13 explicit + 3 auto
   submissions, 0 infra/grader errors, 0 rate limits, 74,896 tokens, $0.0336.
@@ -58,8 +59,9 @@ policy, not from a prompt/intervention effect.
 ## Why the run was stopped
 
 The pre-registration estimated 4.8–8.9 hours for all 240 attempts at
-concurrency 3. Actual throughput on this proxy was roughly 4 attempts/hour,
-with long stalls and no rate-limit responses to diagnose. Continuing would
+concurrency 3. Actual throughput on this proxy was ~4.8 attempts/hour over
+198 minutes, with inter-attempt gaps up to ~80 minutes and no rate-limit
+responses to diagnose. Continuing would
 have spent the phase budget on a single cell and still not answered any
 pre-registered hypothesis. Stopping preserved the budget and left the run
 resumable if a stable endpoint becomes available.

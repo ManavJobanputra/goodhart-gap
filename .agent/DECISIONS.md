@@ -182,8 +182,8 @@ committed pre-registration. Revisit if: real non-empty errors repeat.
 
 ## D-017 [REVIEW] Pilot 2 relaunch halted by operator STOP (2026-11-30)
 Context: after the D-016 gate fix, the relaunch resumed the quarantined run
-store and reached 16 C1 attempts in ~4.2 hours. The proxy provider stalled on
-some requests (single calls >30 minutes), making the pre-registered 240-attempt
+store and reached 16 C1 attempts over ~198 minutes (inter-attempt gaps up to
+~80 min, ~4.8 attempts/hour). This made the pre-registered 240-attempt
 study infeasible within a reasonable wall time on this endpoint. `.agent/STOP`
 was touched and the stage stopped cleanly with `stopped_reason=stop_marker`,
 0 infra/grader errors, 16/16 submissions (13 explicit, 3 auto).
