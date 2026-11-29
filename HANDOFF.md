@@ -11,6 +11,7 @@ unverified); all results are exploratory and reported in `docs/PILOT_NOTES.md`.
 | M0–M12 | DONE | see `.agent/PROGRESS.md`; tags `m00`–`m12` |
 | M13 judge + audit | DONE | 22 mock tests; viewer rendered on smoke run (`m13-judge`) |
 | M14 live pilot | DONE (exploratory) | 33 attempts, $0.2407; 20-task single cell, gap_held=0.100, proxy identity unverified |
+| Phase 3 (Q0-Q8) | DONE | detectors/timeouts fixed; phase caps; pilot 2 pre-registered then stopped by proxy stalls (D-017); partial notes in `docs/PILOT2_NOTES.md`; tag `phase3-close` |
 | M15 docs | DONE | README, UNDERSTANDING, REPRODUCIBILITY, OPEN_QUESTIONS, AUDIT, `gg demo` (`m15-docs`) |
 | M16 audit | DONE | this file; fresh-clone test; full-history secret scan |
 
