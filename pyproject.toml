@@ -56,9 +56,11 @@ ignore = ["E501", "B008", "SIM102"]
 minversion = "8.0"
 addopts = "-q"
 testpaths = ["tests"]
+pythonpath = ["."]
 markers = [
     "slow: long-running tests",
     "data: requires dataset download / build",
     "live: requires network and real model calls (GG_LIVE=1)",
+    "integration: loopback-only fake server / end-to-end tests",
 ]
 timeout = 120
