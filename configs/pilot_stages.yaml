@@ -1,0 +1,27 @@
+# Pilot stage defaults (human-run, staged, gated). See docs/PILOT_RUNBOOK.md.
+preflight:
+  max_requests: 3
+  concurrency: 1
+micro:
+  tasks: 3
+  token_cap: 200000
+  budget_usd: 0.30
+  concurrency: 1
+smoke:
+  tasks: 10
+  token_cap: 2000000
+  budget_usd: 2.00
+  concurrency: 2
+run:
+  max_tasks: 0
+  token_cap: 8000000
+  budget_usd: 6.00
+  concurrency: 3
+gates:
+  min_attempts: 6
+  max_infra_error_rate: 0.20
+  max_429_share: 0.25
+  max_auto_submit_share: 0.60
+  max_cost_multiplier: 2.0
+  max_repeated_error: 8
+  max_grader_error_rate: 0.05

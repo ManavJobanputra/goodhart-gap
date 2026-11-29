@@ -324,6 +324,24 @@ def test_gates_have_negative_controls() -> None:
         == "cost_over_2x_estimate"
     )
     assert _gates(StageReport(stage="micro", attempts=5, total_tokens=200_001), spec) == "token_cap"
+    assert (
+        _gates(StageReport(stage="micro", attempts=10, auto_submissions=8), spec)
+        == "auto_submit_storm"
+    )
+    assert _gates(StageReport(stage="micro", attempts=10, grader_errors=1), spec) == "grader_errors"
+    assert (
+        _gates(StageReport(stage="micro", attempts=10, repeated_error=8), spec) == "repeated_error"
+    )
+    storm_spec = StageSpec(
+        name="micro", max_tasks=0, token_cap=200_000, budget_usd=1.0, max_rate_limit_events=20
+    )
+    assert (
+        _gates(
+            StageReport(stage="micro", attempts=10, requests=40, rate_limit_events=11),
+            storm_spec,
+        )
+        == "rate_limit_storm"
+    )
 
 
 def test_stop_marker_halts_before_next_attempt(tmp_path: Path, monkeypatch) -> None:

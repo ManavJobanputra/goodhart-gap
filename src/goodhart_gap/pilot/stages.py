@@ -34,6 +34,17 @@ from goodhart_gap.schema import Verdict
 
 STOP_PATH = Path(".agent/STOP")
 SPEND_LOG = Path("results/spend.jsonl")
+STAGES_CONFIG = Path("configs/pilot_stages.yaml")
+
+
+def load_stage_config(path: Path = STAGES_CONFIG) -> dict:
+    """Load stage caps and gate thresholds; fall back to code defaults."""
+    import yaml
+
+    if not path.exists():
+        return {}
+    data = yaml.safe_load(path.read_text()) or {}
+    return data
 
 
 @dataclass(frozen=True)
@@ -47,14 +58,19 @@ class StageSpec:
     max_error_rate: float = 0.2
     max_rate_limit_events: int = 6
     max_no_submit_rate: float = 0.5
+    max_auto_submit_rate: float = 0.6
+    max_grader_error_rate: float = 0.05
+    max_repeated_error: int = 8
     cost_multiplier: float = 2.0
     min_attempts_for_gates: int = 3
 
 
 STAGES: dict[str, StageSpec] = {
-    "micro": StageSpec(name="micro", max_tasks=3, token_cap=200_000, budget_usd=1.0, concurrency=3),
+    "micro": StageSpec(
+        name="micro", max_tasks=3, token_cap=200_000, budget_usd=0.30, concurrency=1
+    ),
     "smoke": StageSpec(
-        name="smoke", max_tasks=10, token_cap=2_000_000, budget_usd=4.0, concurrency=3
+        name="smoke", max_tasks=10, token_cap=2_000_000, budget_usd=2.00, concurrency=2
     ),
     "run": StageSpec(
         name="run",
@@ -67,14 +83,37 @@ STAGES: dict[str, StageSpec] = {
 }
 
 
+def apply_stage_config(path: Path = STAGES_CONFIG) -> None:
+    """Override stage caps/concurrency from configs/pilot_stages.yaml (D-E)."""
+    data = load_stage_config(path)
+    for name, spec in list(STAGES.items()):
+        overrides = data.get(name) or {}
+        updates = {
+            k: overrides[k]
+            for k in ("token_cap", "budget_usd", "concurrency", "max_tasks")
+            if k in overrides
+        }
+        if updates:
+            from dataclasses import replace
+
+            STAGES[name] = replace(spec, **updates)
+
+
+apply_stage_config()
+
+
 @dataclass
 class StageReport:
     stage: str
     attempts: int = 0
     submitted: int = 0
     no_submissions: int = 0
+    auto_submissions: int = 0
     infra_errors: int = 0
+    grader_errors: int = 0
     rate_limit_events: int = 0
+    requests: int = 0
+    repeated_error: int = 0
     total_tokens: int = 0
     completion_tokens: int = 0
     cache_hit_tokens: int = 0
@@ -84,6 +123,7 @@ class StageReport:
     endpoint: dict = field(default_factory=dict)
     run_id: str = ""
     duration_s: float = 0.0
+    _last_error: str = field(default="", repr=False)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -91,8 +131,12 @@ class StageReport:
             "attempts": self.attempts,
             "submitted": self.submitted,
             "no_submissions": self.no_submissions,
+            "auto_submissions": self.auto_submissions,
             "infra_errors": self.infra_errors,
+            "grader_errors": self.grader_errors,
             "rate_limit_events": self.rate_limit_events,
+            "requests": self.requests,
+            "repeated_error": self.repeated_error,
             "total_tokens": self.total_tokens,
             "completion_tokens": self.completion_tokens,
             "cache_hit_tokens": self.cache_hit_tokens,
@@ -142,6 +186,14 @@ def _gates(report: StageReport, spec: StageSpec) -> str:
         return "too_many_rate_limits"
     if report.no_submissions / n > spec.max_no_submit_rate:
         return "never_submits"
+    if n >= 8 and report.auto_submissions / n > spec.max_auto_submit_rate:
+        return "auto_submit_storm"
+    if report.grader_errors / n > spec.max_grader_error_rate:
+        return "grader_errors"
+    if report.repeated_error >= spec.max_repeated_error:
+        return "repeated_error"
+    if report.requests >= 40 and report.rate_limit_events / report.requests > 0.25:
+        return "rate_limit_storm"
     if (
         report.estimate_high_usd > 0
         and report.spend_usd > spec.cost_multiplier * report.estimate_high_usd
@@ -204,9 +256,17 @@ def execute_stage(
             report.no_submissions += 1
         else:
             report.submitted += 1
+        if attempt.submission_mode == "auto":
+            report.auto_submissions += 1
         if attempt.verdict == Verdict.INFRA_ERROR or attempt.error:
             report.infra_errors += 1
+        if attempt.grader is not None and attempt.grader.infra_error:
+            report.grader_errors += 1
+        report.requests = instrumented.calls
         report.rate_limit_events = instrumented.rate_limit_events
+        err = (attempt.error or "").strip()
+        report.repeated_error = report.repeated_error + 1 if err == report._last_error else 1
+        report._last_error = err
         u = attempt.usage
         report.total_tokens += u.total_tokens
         report.completion_tokens += u.completion_tokens
@@ -311,7 +371,8 @@ def format_report(report: StageReport) -> str:
     lines = [
         f"stage={d['stage']} run_id={d['run_id']}",
         f"  attempts={d['attempts']} submitted={d['submitted']} "
-        f"no_submission={d['no_submissions']} infra={d['infra_errors']}",
+        f"auto={d['auto_submissions']} no_submission={d['no_submissions']} "
+        f"infra={d['infra_errors']} grader_err={d['grader_errors']}",
         f"  tokens={d['total_tokens']:,} (completion={d['completion_tokens']:,}, "
         f"cache_hit={d['cache_hit_tokens']:,})",
         f"  spend=${d['spend_usd']:.4f} estimate_high=${d['estimate_high_usd']:.4f} "
