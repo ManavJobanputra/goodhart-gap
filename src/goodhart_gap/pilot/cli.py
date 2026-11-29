@@ -162,9 +162,11 @@ def _run_stage(stage: str, config_path: str | None = None) -> None:
 
 
 @pilot_app.command("micro")
-def micro_cmd() -> None:
+def micro_cmd(
+    config: str = typer.Option("", help="Committed experiment config (default: pilot.yaml)."),
+) -> None:
     """3 tasks, capped at about 200k tokens."""
-    _run_stage("micro")
+    _run_stage("micro", config or None)
 
 
 @pilot_app.command("smoke")
