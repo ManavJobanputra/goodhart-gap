@@ -51,6 +51,7 @@ def preflight_cmd(
     model: str = typer.Option("deepseek-flash", help="Registered model name."),
 ) -> None:
     """Up to 3 tiny requests; reports GO / NO-GO without using a key value."""
+    _require_isolation()
     checks = preflight(_provider(model), model_name=model)
     console.print(f"[bold]preflight: {'GO' if checks['go'] else 'NO-GO'}[/bold]")
     console.print(f"  key_present={checks['api_key_present']} requests={checks['requests']}")
@@ -67,7 +68,17 @@ def preflight_cmd(
         raise typer.Exit(1)
 
 
+def _require_isolation() -> None:
+    from goodhart_gap.sandbox.isolation_status import isolation_status
+
+    status = isolation_status()
+    if status != "ENFORCED":
+        console.print(f"[red]live pilot requires enforced isolation (isolation={status})[/red]")
+        raise typer.Exit(1)
+
+
 def _run_stage(stage: str, config_path: str | None = None) -> None:
+    _require_isolation()
     cfg = _stage_config(stage, config_path)
     plan = make_plan(cfg)
     if not plan.attempts:

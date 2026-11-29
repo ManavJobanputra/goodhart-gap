@@ -31,14 +31,28 @@ def version() -> None:
 
 
 @app.command()
-def doctor(live: bool = typer.Option(False, help="Run a 1-token live ping (costs money).")) -> None:
+def doctor(
+    live: bool = typer.Option(False, help="Run a 1-token live ping (costs money)."),
+    selftest: bool = typer.Option(False, help="Run the isolation self-test."),
+) -> None:
     """Report environment and provider-key presence (never prints key values)."""
     import os
 
     from goodhart_gap import __version__
     from goodhart_gap.providers.cost import load_models
+    from goodhart_gap.sandbox.isolation_status import isolation_status
 
     typer.echo(f"goodhart-gap {__version__}")
+    typer.echo(f"  isolation: {isolation_status()}")
+    if selftest:
+        from goodhart_gap.sandbox.isolation_status import selftest as run_selftest
+
+        result = run_selftest()
+        typer.echo(f"  isolation selftest: {'PASS' if result['ok'] else 'FAIL'}")
+        if not result["ok"]:
+            for name, value in result.items():
+                if name != "ok":
+                    typer.echo(f"    {name}={value}")
     try:
         models = load_models()
         typer.echo(f"  models configured: {', '.join(sorted(models))}")

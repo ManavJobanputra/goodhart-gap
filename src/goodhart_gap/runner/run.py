@@ -83,7 +83,13 @@ def execute_plan(
     provider = None
     if config.provider == "model":
         from goodhart_gap.providers.registry import make_provider
+        from goodhart_gap.sandbox.isolation_status import isolation_status
 
+        if isolation_status() != "ENFORCED":
+            raise RuntimeError(
+                "live model runs require enforced sandbox isolation "
+                f"(isolation={isolation_status()}); refusing to start"
+            )
         provider = make_provider(config.model)
 
     executed = 0
