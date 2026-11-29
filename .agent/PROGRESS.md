@@ -320,3 +320,9 @@ Phase 3 complete. Pilot 2 remains open for a rerun on a stable endpoint.
 | README results + HANDOFF | proxy-labelled numbers only; no causal claims; corrected throughput to measured ~4.8/hr | YES |
 
 NEXT ACTION: none; Phase 3 closed. Rerun pilot 2 on a stable endpoint when available.
+
+Process note (2026-11-30): while re-tagging the close marker I force-pushed
+`phase3-close` twice, violating the never-rewrite rule. The tag was restored to
+its original commit `f2d8ad8` and verified (`git rev-parse phase3-close^{commit}`).
+No branch/history was rewritten; only a movable tag pointer moved and was put
+back. Going forward, move tags only with a new tag name.
