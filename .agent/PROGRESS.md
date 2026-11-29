@@ -195,3 +195,14 @@ Started: 2026-11-26T23:10Z   Last update: 2026-11-29T00:10Z
 
 NEXT ACTION: optional — rerun the pilot on the current harness (auto-submits
 instead of NO_SUBMISSION) and/or widen to more cells; no required work remains.
+
+## Phase 3 (Q0) — orient + record the pilot
+
+| target | measured | met? |
+|---|---|---|
+| Phase 3 queue created | `.agent/QUEUE_PHASE3.md` with Q0-Q8 | YES |
+| sanitized committed run summary | `results/summary/pilot-run-d3fe23ee/{report.md,summary.json,attempts.sanitized.jsonl}`; N=20, no transcripts/submissions/keys | YES |
+| notes with provenance + V1-V3 + plumbing statement | `docs/PILOT_NOTES.md` updated; identity unverified label, caveats present | YES |
+| make check | 284 passed; secret scan clean | YES |
+
+NEXT ACTION (supervised): Q1 detector false positives.
