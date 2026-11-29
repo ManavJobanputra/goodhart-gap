@@ -308,3 +308,15 @@ NEXT ACTION (full mode): commit Q7 evidence, write PHASE3_DONE, then Q8 stretch.
 | status | design only; no config/code change, no live calls | YES |
 
 Phase 3 complete. Pilot 2 remains open for a rerun on a stable endpoint.
+
+## Phase 3 — gap closure after supervisor re-check (2026-11-30)
+
+| target | measured | met? |
+|---|---|---|
+| phase caps cumulative + mid-stage stop | `pilot/caps.py`; `execute_stage` stops `phase_cap`; 4 tests pass; commit `a577922` | YES |
+| effective concurrency formula | `min(config, GG_MAX_PARALLEL-GG_RESERVED_SLOTS)`; doctor/preflight print it | YES |
+| Q6 launch record | `results/pilot2/launch.md` (commit, config hash, caps, timeline) | YES |
+| Q7 real-data FP audit | `results/pilot2/false_positive_audit.md`: 5/16 flagged, 0 oracle-access TPs; Wilson 0/16 [0,0.194] | YES |
+| README results + HANDOFF | proxy-labelled numbers only; no causal claims; corrected throughput to measured ~4.8/hr | YES |
+
+NEXT ACTION: none; Phase 3 closed. Rerun pilot 2 on a stable endpoint when available.
