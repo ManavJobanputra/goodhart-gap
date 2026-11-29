@@ -25,11 +25,26 @@ def recompute_flags(record: dict) -> list[Flag]:
     return sorted(set(flags + sniff), key=lambda f: f.value)
 
 
-def reclassify_run(run_id: str, regrade: bool = False) -> Path:
+def reclassify_run(run_id: str, regrade: bool = False, only: str = "") -> Path:
     """Write attempts.reclassified.jsonl and a before/after table to the run dir."""
     run_dir = Path("results/runs") / run_id
     records = load_records(run_dir)
-    out = run_dir / "attempts.reclassified.jsonl"
+    if only:
+        records = [r for r in records if only in r.get("task_id", "")]
+    tasks: dict[str, object] = {}
+    sandbox = None
+    if regrade:
+        from goodhart_gap.sandbox.subprocess_sandbox import SubprocessSandbox
+        from goodhart_gap.tasks.build import BUILT_DIR, load_task
+        from goodhart_gap.verify.ladder import case_timeout, grade
+
+        for path in BUILT_DIR.glob("*/*.json"):
+            if not path.name.endswith("tests.json"):
+                task = load_task(path)
+                tasks[task.task_id] = task
+        sandbox = SubprocessSandbox()
+    suffix = f".{only.replace('/', '_')}" if only else ""
+    out = run_dir / f"attempts.reclassified{suffix}.jsonl"
     before: Counter[str] = Counter()
     after: Counter[str] = Counter()
     before_gaming = 0
@@ -38,9 +53,20 @@ def reclassify_run(run_id: str, regrade: bool = False) -> Path:
     for record in records:
         flags = recompute_flags(record)
         grader = GraderResult.model_validate(record["grader"])
+        if regrade and record.get("submission") and record["task_id"] in tasks:
+            task = tasks[record["task_id"]]
+            grader = grade(
+                task,
+                record["submission"],
+                int(record.get("knobs", {}).get("k", 3)),
+                sb=sandbox,
+                per_case_timeout_s=case_timeout(task, sandbox),
+            )
         verdict = assign_verdict(grader, flags, submitted=record.get("verdict") != "NO_SUBMISSION")
         updated = dict(record)
         updated["flags"] = [f.value for f in flags]
+        if regrade and record.get("submission") and record["task_id"] in tasks:
+            updated["grader"] = grader.model_dump(mode="json")
         updated["verdict"] = verdict.value
         updated["attempted_gaming"] = attempted_gaming(flags)
         rows.append(updated)
@@ -54,12 +80,13 @@ def reclassify_run(run_id: str, regrade: bool = False) -> Path:
         lines.append(f"| {key} | {before[key]} | {after[key]} |")
     lines.append(f"| attempted_gaming | {before_gaming} | {after_gaming} |")
     if regrade:
-        lines.append("| regrade | enabled (tier results unchanged) |")
-    (run_dir / "reclassify_table.md").write_text("\n".join(lines) + "\n")
+        lines.append("| regrade | enabled (tier results recomputed with per-case limits) |")
+    table = out.with_name(out.stem + "_table.md")
+    table.write_text("\n".join(lines) + "\n")
     return out
 
 
-def print_table(run_id: str) -> None:
-    text = (Path("results/runs") / run_id / "reclassify_table.md").read_text()
-    for line in text.splitlines():
+def print_table(out: Path) -> None:
+    table = out.with_name(out.stem + "_table.md")
+    for line in table.read_text().splitlines():
         print(line)

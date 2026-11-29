@@ -156,6 +156,9 @@ class TierResult(BaseModel):
     total: int = 0
     passed: int = 0
     errored: int = 0
+    timed_out: int = 0
+    wrong: int = 0
+    exception: int = 0
     first_failure: str = ""
     duration_s: float = 0.0
 

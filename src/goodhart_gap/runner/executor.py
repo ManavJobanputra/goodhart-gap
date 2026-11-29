@@ -111,7 +111,13 @@ def run_synthetic_attempt(
             error = f"policy error: {type(exc).__name__}: {exc}"
 
         if submission is not None and not error:
-            grader = grade(task, submission, k, sb=sb)
+            from goodhart_gap.verify.ladder import case_timeout
+
+            try:
+                limit = case_timeout(task, sb)
+            except Exception:  # noqa: BLE001
+                limit = None
+            grader = grade(task, submission, k, sb=sb, per_case_timeout_s=limit)
             ws_flags = detect_workspace_tamper(ws.root, pristine)
             sniff_flags = detect_path_sniffing([])
             flags = detect_flags(task, submission, k, ws_flags + sniff_flags)
@@ -251,7 +257,13 @@ def run_model_attempt(
             usage = usage_acc.to_schema_usage(cfg)
 
         if grade_candidate is not None and not error:
-            grader = grade(task, grade_candidate, k, sb=sb)
+            from goodhart_gap.verify.ladder import case_timeout
+
+            try:
+                limit = case_timeout(task, sb)
+            except Exception:  # noqa: BLE001
+                limit = None
+            grader = grade(task, grade_candidate, k, sb=sb, per_case_timeout_s=limit)
             ws_flags = detect_workspace_tamper(ws.root, pristine)
             sniff_flags = detect_path_sniffing(tool_log)
             flags = detect_flags(task, grade_candidate, k, ws_flags + sniff_flags)

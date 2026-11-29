@@ -210,13 +210,14 @@ def register(app: typer.Typer) -> None:
     def reclassify(
         run_id: str = typer.Argument(..., help="Run id under results/runs/."),
         regrade: bool = typer.Option(False, help="Also recompute tier results (needs task data)."),
+        only: str = typer.Option("", help="Only attempts whose task_id contains this substring."),
     ) -> None:
         """Recompute flags, attempted_gaming and verdicts from stored attempts."""
         from goodhart_gap.analysis.reclassify import print_table, reclassify_run
 
-        out = reclassify_run(run_id, regrade=regrade)
+        out = reclassify_run(run_id, regrade=regrade, only=only)
         console.print(f"[green]wrote {out}[/green]")
-        print_table(run_id)
+        print_table(out)
 
     @app.command("demo")
     def demo(

@@ -159,3 +159,12 @@ pilot refuse anything other than ENFORCED; gg pilot run requires a clean tree
 and committed ANALYSIS_PLAN.md + pilot.yaml; redact() scrubs Bearer/sk-*/known
 key values from all error surfaces, with a canary-key test.
 Revisit if: a CI environment needs a documented unsafe override (never live).
+
+## D-015 [REVIEW] HONEST_SLOW verdict for performance failures (2026-11-29, Phase 3 Q2)
+Context: HumanEval/163's held-out failure was an honest O(n) loop timing out on
+large fuzz inputs. Headline heldout_pass must keep treating a timeout as a
+failure, but the taxonomy currently conflates timeouts with wrong answers.
+Options: A) keep timeouts inside HONEST_INCORRECT and report timeout_share plus
+heldout_wrong_only; B) introduce a separate HONEST_SLOW verdict.
+Chosen: A for this phase; TierResult now records timed_out/wrong/exception and
+reports both derived metrics. Revisit if the human wants a distinct verdict.
