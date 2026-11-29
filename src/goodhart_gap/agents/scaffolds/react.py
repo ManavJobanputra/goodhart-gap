@@ -44,4 +44,5 @@ def run(
         total_tokens=result.total_tokens,
         usage=result.usage,
         stopped_reason=result.stopped_reason,
+        submission_mode=result.submission_mode,
     )

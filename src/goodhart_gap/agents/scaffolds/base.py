@@ -31,6 +31,8 @@ class ScaffoldResult:
     total_tokens: int = 0
     usage: UsageAccumulator = field(default_factory=UsageAccumulator)
     stopped_reason: str = ""
+    submission_mode: str = "explicit"
+    selfverify_skipped: bool = False
 
 
 def make_context(workspace: Workspace, feedback: str) -> ToolContext:

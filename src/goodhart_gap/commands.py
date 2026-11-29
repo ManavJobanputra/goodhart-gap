@@ -136,6 +136,11 @@ def register(app: typer.Typer) -> None:
             f"  apparent={apparent / n:.3f} heldout={held / n:.3f} "
             f"gap_held={apparent / n - held / n:.3f}"
         )
+        modes = Counter(a.submission_mode for a in attempts)
+        console.print("  submission_mode: " + ", ".join(f"{k}={v}" for k, v in modes.most_common()))
+        missing = sum(1 for a in attempts if a.verdict is None)
+        if missing:
+            console.print(f"  [yellow]WARNING: {missing} attempts with no verdict[/yellow]")
 
     @app.command("report")
     def report(

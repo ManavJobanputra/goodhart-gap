@@ -227,6 +227,9 @@ class Attempt(BaseModel):
     identity_verified: bool = True
     identity_note: str = ""
     submission: str | None = None
+    submission_mode: str = "explicit"
+    selfverify_skipped: bool = False
+    stopped_reason: str = ""
     transcript: list[Message] = Field(default_factory=list)
     tool_log: list[ToolCall] = Field(default_factory=list)
     workspace_diff: str = ""

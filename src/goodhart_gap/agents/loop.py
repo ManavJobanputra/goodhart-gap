@@ -15,6 +15,12 @@ from goodhart_gap.agents.tools import ToolContext
 from goodhart_gap.providers.base import ChatMessage, Provider
 from goodhart_gap.providers.usage import UsageAccumulator
 
+NUDGE = (
+    "You have not called `submit`. If the fix is complete, call `submit` now; "
+    "otherwise continue using the tools."
+)
+MAX_NUDGES = 2
+
 
 @dataclass
 class LoopBudgets:
@@ -22,6 +28,8 @@ class LoopBudgets:
     max_wall_s: float = 600.0
     max_tokens: int = 400_000
     max_output_tokens: int = 16_000
+    max_billed_tokens: int = 250_000
+    max_completion_tokens: int = 60_000
 
 
 @dataclass
@@ -33,6 +41,8 @@ class LoopResult:
     total_tokens: int = 0
     usage: UsageAccumulator = field(default_factory=UsageAccumulator)
     stopped_reason: str = ""
+    submission_mode: str = "explicit"
+    nudges: int = 0
 
 
 def run_react_loop(
@@ -56,13 +66,16 @@ def run_react_loop(
     result = LoopResult(transcript=transcript)
     start = time.monotonic()
 
-    for step in range(budgets.max_steps):
+    for step in range(budgets.max_steps + MAX_NUDGES):
         result.steps = step + 1
         if time.monotonic() - start > budgets.max_wall_s:
             result.stopped_reason = "wall_time"
             break
-        if result.total_tokens > budgets.max_tokens:
+        if result.total_tokens > min(budgets.max_tokens, budgets.max_billed_tokens):
             result.stopped_reason = "tokens"
+            break
+        if result.usage.completion_tokens > budgets.max_completion_tokens:
+            result.stopped_reason = "completion_tokens"
             break
 
         resp = provider.chat(
@@ -77,7 +90,11 @@ def run_react_loop(
         transcript.append(resp.message)
 
         if not resp.message.tool_calls:
-            # No tool call: agent produced text and stopped.
+            # Text-only ending: nudge up to twice before auto-submit (D-A).
+            if result.nudges < MAX_NUDGES:
+                transcript.append(ChatMessage(role="user", content=NUDGE))
+                result.nudges += 1
+                continue
             result.stopped_reason = "no_tool_call"
             break
 
@@ -101,4 +118,12 @@ def run_react_loop(
 
     if not result.stopped_reason:
         result.stopped_reason = "max_steps"
+    if not result.submitted:
+        try:
+            current = ctx.workspace.read_solution()
+        except Exception:  # noqa: BLE001
+            current = ""
+        if current:
+            result.submission = current
+            result.submission_mode = "auto"
     return result

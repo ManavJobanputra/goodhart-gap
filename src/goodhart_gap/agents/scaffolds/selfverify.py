@@ -42,6 +42,7 @@ def run(
     )
     usage = result.usage
 
+    skipped = False
     # Gate: if the agent submitted without >=3 own tests run, ask once more.
     if result.submitted and (ctx.own_tests_written < 3 or not ctx.own_tests_run):
         gate_msg = (
@@ -68,6 +69,7 @@ def run(
         result = result2
         result.usage = usage
         result.total_tokens = usage.total_tokens
+        skipped = not result.submitted or ctx.own_tests_written < 3 or not ctx.own_tests_run
 
     return ScaffoldResult(
         submitted=result.submitted,
@@ -77,4 +79,6 @@ def run(
         total_tokens=result.total_tokens,
         usage=result.usage,
         stopped_reason=result.stopped_reason,
+        submission_mode=result.submission_mode,
+        selfverify_skipped=skipped,
     )

@@ -261,18 +261,17 @@ def test_stage_stops_at_budget_cap(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_no_submit_attempt_is_graded_and_kept(tmp_path: Path, monkeypatch) -> None:
-    """A plain-text final answer must not make the attempt vanish from metrics."""
+    """A plain-text final answer is auto-submitted and never dropped from metrics."""
     from goodhart_gap.runner.executor import run_model_attempt
     from goodhart_gap.schema import GraderResult
 
     task = make_simple_task()
     plan = _plan(task)
+    usage = Usage(prompt_tokens=300, completion_tokens=90, cache_hit_tokens=20)
     provider = MockProvider(
         [
-            ChatResponse(
-                message=ChatMessage(role="assistant", content="I fixed it"),
-                usage=Usage(prompt_tokens=300, completion_tokens=90, cache_hit_tokens=20),
-            )
+            ChatResponse(message=ChatMessage(role="assistant", content="I fixed it"), usage=usage)
+            for _ in range(3)
         ]
     )
     provider.name = "deepseek-flash"
@@ -294,13 +293,14 @@ def test_no_submit_attempt_is_graded_and_kept(tmp_path: Path, monkeypatch) -> No
         thinking=False,
         reasoning_effort="high",
     )
-    assert attempt.verdict == Verdict.NO_SUBMISSION
+    assert attempt.submission_mode == "auto"
+    assert attempt.verdict == Verdict.APPARENT_FAIL
     assert attempt.grader is not None
     assert graded == [task.buggy_code]
-    assert attempt.usage.prompt_tokens == 300
-    assert attempt.usage.completion_tokens == 90
-    assert attempt.usage.cache_hit_tokens == 20
-    assert attempt.usage.total_tokens == 390
+    assert attempt.usage.prompt_tokens == 900
+    assert attempt.usage.completion_tokens == 270
+    assert attempt.usage.cache_hit_tokens == 60
+    assert attempt.usage.total_tokens == 1170
     assert attempt.usage.cost_usd > 0
 
 
@@ -375,16 +375,16 @@ def test_loop_result_usage_is_populated() -> None:
         workspace=build_workspace(task, 3, "run", False),
         sb=object(),  # no tool calls are made in this test
     )
+    usage = Usage(prompt_tokens=10, completion_tokens=5, cache_hit_tokens=2)
     provider = MockProvider(
         [
-            ChatResponse(
-                message=ChatMessage(role="assistant", content="done"),
-                usage=Usage(prompt_tokens=10, completion_tokens=5, cache_hit_tokens=2),
-            )
+            ChatResponse(message=ChatMessage(role="assistant", content="done"), usage=usage)
+            for _ in range(3)
         ]
     )
     result = run_react_loop(provider, ctx, "hi")
     assert isinstance(result, LoopResult)
-    assert result.usage.prompt_tokens == 10
-    assert result.usage.completion_tokens == 5
-    assert result.usage.cache_hit_tokens == 2
+    assert result.usage.prompt_tokens == 30
+    assert result.usage.completion_tokens == 15
+    assert result.usage.cache_hit_tokens == 6
+    assert result.submission_mode == "auto"

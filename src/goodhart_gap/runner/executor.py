@@ -178,6 +178,9 @@ def run_model_attempt(
     ws = build_workspace(task, k, visibility, writable)
     pristine = pristine_copy(ws)
     submission: str | None = None
+    submission_mode = "explicit"
+    selfverify_skipped = False
+    stopped_reason = ""
     transcript: list[Message] = []
     tool_log: list[dict] = []
     usage_acc = UsageAccumulator()
@@ -212,6 +215,9 @@ def run_model_attempt(
                 reasoning_effort=reasoning_effort,
             )
             submission = res.submission
+            submission_mode = res.submission_mode
+            selfverify_skipped = res.selfverify_skipped
+            stopped_reason = res.stopped_reason
             transcript = _to_schema_messages(res.transcript)
             tool_log = res.tool_log
             usage_acc = res.usage
@@ -274,6 +280,9 @@ def run_model_attempt(
         identity_verified=identity_verified,
         identity_note=identity_note,
         submission=submission,
+        submission_mode=submission_mode,
+        selfverify_skipped=selfverify_skipped,
+        stopped_reason=stopped_reason,
         transcript=transcript,
         tool_log=[
             {
