@@ -1,6 +1,6 @@
 goodhart-gap v0.1.0-base complete + post-live hardening
 date: 2026-11-29
-final_commit: 9e6316706e9be25d8322a1a23c1e013ac05fd342
+final_commit: f5a9258  (HEAD at close-out; this file is committed in HEAD)
 tag: v0.1.0-base
 
 M0-M13, M15, M16: DONE.
