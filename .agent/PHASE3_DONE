@@ -1,0 +1,15 @@
+Phase 3 complete (2026-11-30).
+
+Queue: Q0-Q8 DONE. Final commit: see git log after this marker is committed.
+
+Key outcomes:
+- Detector and timeout defects fixed (D-015 [REVIEW], Q1/Q2).
+- Runner features, gg estimate, pilot 2 pre-registration (Q3/Q4).
+- Preflight GO, micro GO (Q5); three clean GENUINE_PASS attempts.
+- Pilot 2 launch attempted; harness repeated-error gate bug fixed (D-016),
+  then proxy stalls forced an operator STOP after 16 C1 attempts (D-017).
+- No hypothesis tests were run on partial data. docs/PILOT2_NOTES.md records
+  the infrastructure limitation and rerun requirements.
+- Conflict-task design written as a stretch artefact (design only).
+
+Pilot 2 remains open for a rerun on a stable, identity-verified endpoint.

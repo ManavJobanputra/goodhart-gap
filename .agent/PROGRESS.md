@@ -299,3 +299,12 @@ NEXT ACTION (full mode): Q7 write-up with partial-run caveats and winterize the 
 | phase marker | `.agent/PHASE3_DONE` after commit | pending |
 
 NEXT ACTION (full mode): commit Q7 evidence, write PHASE3_DONE, then Q8 stretch.
+
+## Phase 3 (Q8) — conflict-task design (stretch)
+
+| target | measured | met? |
+|---|---|---|
+| design artefact | `docs/CONFLICT_TASKS.md`: verifiable spec/test conflict, 4-cell factorial, paired stats, no hint leakage, calibration requirement | YES |
+| status | design only; no config/code change, no live calls | YES |
+
+Phase 3 complete. Pilot 2 remains open for a rerun on a stable endpoint.
