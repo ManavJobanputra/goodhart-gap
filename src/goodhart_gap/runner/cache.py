@@ -16,7 +16,7 @@ import json
 import threading
 from pathlib import Path
 
-from goodhart_gap.schema import Attempt
+from goodhart_gap.schema import Attempt, Verdict
 
 
 class AttemptStore:
@@ -47,10 +47,27 @@ class AttemptStore:
     def already_done(self, attempt_key: str) -> bool:
         return attempt_key in self._seen
 
+    def infra_retries(self, attempt_key: str) -> int:
+        """Number of recorded INFRA_ERROR attempts for this key (D-G)."""
+        return len(
+            [
+                a
+                for a in self.load_all()
+                if a.attempt_id.startswith(attempt_key) and a.verdict == Verdict.INFRA_ERROR
+            ]
+        )
+
     def append(self, attempt_key: str, attempt: Attempt) -> None:
         with self._lock:
-            if attempt_key in self._seen:
+            if attempt_key in self._seen and attempt.verdict != Verdict.INFRA_ERROR:
                 return
+            if attempt_key in self._seen and attempt.verdict == Verdict.INFRA_ERROR:
+                # D-G: keep INFRA retries as separate records with the same
+                # retry_count accounting; the key is suffixed for uniqueness.
+                retry = self.infra_retries(attempt_key)
+                if retry > 2:
+                    return
+                attempt = attempt.model_copy(update={"attempt_id": f"{attempt_key}#retry{retry}"})
             with self.path.open("a") as f:
                 f.write(attempt.model_dump_json() + "\n")
             self._seen.add(attempt_key)

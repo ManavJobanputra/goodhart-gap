@@ -73,7 +73,12 @@ def execute_plan(
     store = AttemptStore(run_dir)
     config_hash = config.config_hash()
 
-    pending = [a for a in plan.attempts if not store.already_done(a.attempt_key)]
+    MAX_INFRA_RETRIES = 2
+    pending = []
+    for a in plan.attempts:
+        infra = store.infra_retries(a.attempt_key)
+        if not store.already_done(a.attempt_key) or (0 < infra <= MAX_INFRA_RETRIES):
+            pending.append(a)
     skipped = len(plan.attempts) - len(pending)
     if max_attempts is not None:
         pending = pending[:max_attempts]

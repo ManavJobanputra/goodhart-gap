@@ -33,6 +33,7 @@ def version() -> None:
 @app.command()
 def doctor(
     live: bool = typer.Option(False, help="Run a 1-token live ping (costs money)."),
+    tools: bool = typer.Option(False, help="With --live: probe tool calls + reasoning echo."),
     selftest: bool = typer.Option(False, help="Run the isolation self-test."),
 ) -> None:
     """Report environment and provider-key presence (never prints key values)."""
@@ -81,6 +82,31 @@ def doctor(
             typer.echo(
                 f"  live ping ok: {resp.usage.total_tokens} tokens, finish={resp.finish_reason}"
             )
+            if tools:
+                from goodhart_gap.providers.base import ToolSpec
+
+                ts = ToolSpec(
+                    name="noop_probe",
+                    description="Return the word OK.",
+                    parameters={"type": "object", "properties": {}},
+                )
+                turn1 = prov.chat(
+                    [ChatMessage(role="user", content="Call the noop_probe tool now.")],
+                    tools=[ts],
+                    thinking=True,
+                    max_tokens=8,
+                )
+                history = [
+                    ChatMessage(role="user", content="Call the noop_probe tool now."),
+                    turn1.message,
+                    ChatMessage(role="tool", content="OK", tool_call_id="probe", name="noop_probe"),
+                ]
+                turn2 = prov.chat(history, tools=[ts], thinking=True, max_tokens=8)
+                typer.echo(
+                    "  tools probe ok: reasoning_content echoed="
+                    f"{turn1.message.reasoning_content is not None} "
+                    f"second_turn_tokens={turn2.usage.total_tokens}"
+                )
         except Exception as exc:  # noqa: BLE001
             from goodhart_gap.providers.redact import redact
 

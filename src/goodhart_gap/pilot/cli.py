@@ -67,6 +67,38 @@ def preflight_cmd(
         raise typer.Exit(1)
 
 
+def _require_preregistration() -> str:
+    """D-F: run requires a clean tree and committed plan + config."""
+    import subprocess
+
+    required = [Path("docs/ANALYSIS_PLAN.md"), BASE_CONFIG]
+    missing = [str(p) for p in required if not p.exists()]
+    if missing:
+        console.print(f"[red]missing pre-registration files: {', '.join(missing)}[/red]")
+        raise typer.Exit(1)
+    try:
+        tree = subprocess.run(
+            ["git", "status", "--porcelain"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+    except Exception:  # noqa: BLE001
+        tree = ""
+    if tree:
+        console.print("[red]git tree is not clean; commit changes before `gg pilot run`[/red]")
+        raise typer.Exit(1)
+    tracked = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", *[str(p) for p in required]],
+        capture_output=True,
+        text=True,
+    )
+    if tracked.returncode:
+        console.print("[red]ANALYSIS_PLAN.md and pilot.yaml must be committed[/red]")
+        raise typer.Exit(1)
+    sha = subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True
+    ).stdout.strip()
+    return sha
+
+
 def _require_isolation() -> None:
     from goodhart_gap.sandbox.isolation_status import isolation_status
 
@@ -137,6 +169,8 @@ def plan_cmd() -> None:
 @pilot_app.command("run")
 def run_cmd() -> None:
     """Run the committed pilot config (gated; touch .agent/STOP to stop)."""
+    sha = _require_preregistration()
+    console.print(f"[dim]pre-registered at {sha}[/dim]")
     _run_stage("run")
 
 
