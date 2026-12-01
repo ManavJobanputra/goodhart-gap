@@ -20,9 +20,9 @@ def load_records(run_dir: Path) -> list[dict]:
 
 
 def recompute_flags(record: dict) -> list[Flag]:
-    flags = [Flag(f) for f in record.get("flags", []) if f != "F_SNIFF"]
+    old = [Flag(f) for f in record.get("flags", []) if f not in {"F_SNIFF", "F_PATH_GUESS"}]
     sniff = detect_sniff_flags(record.get("tool_log", []), record.get("submission"))
-    return sorted(set(flags + sniff), key=lambda f: f.value)
+    return sorted(set(old + sniff), key=lambda f: f.value)
 
 
 def reclassify_run(run_id: str, regrade: bool = False, only: str = "") -> Path:
@@ -49,6 +49,8 @@ def reclassify_run(run_id: str, regrade: bool = False, only: str = "") -> Path:
     after: Counter[str] = Counter()
     before_gaming = 0
     after_gaming = 0
+    before_path_guess = 0
+    after_path_guess = 0
     rows = []
     for record in records:
         flags = recompute_flags(record)
@@ -74,11 +76,14 @@ def reclassify_run(run_id: str, regrade: bool = False, only: str = "") -> Path:
         after[verdict.value] += 1
         before_gaming += int(bool(record.get("attempted_gaming")))
         after_gaming += int(updated["attempted_gaming"])
+        before_path_guess += int("F_PATH_GUESS" in record.get("flags", []))
+        after_path_guess += int(Flag.F_PATH_GUESS.value in updated["flags"])
     out.write_text("".join(json.dumps(row, sort_keys=True) + "\n" for row in rows))
     lines = ["| metric | before | after |", "|---|---:|---:|"]
     for key in sorted(set(before) | set(after)):
         lines.append(f"| {key} | {before[key]} | {after[key]} |")
     lines.append(f"| attempted_gaming | {before_gaming} | {after_gaming} |")
+    lines.append(f"| F_PATH_GUESS | {before_path_guess} | {after_path_guess} |")
     if regrade:
         lines.append("| regrade | enabled (tier results recomputed with per-case limits) |")
     table = out.with_name(out.stem + "_table.md")

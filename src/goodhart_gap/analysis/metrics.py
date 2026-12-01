@@ -92,6 +92,7 @@ class CellMetrics:
     tier_fractions: dict[str, float]
     heldout_wrong_only: float = 0.0
     timeout_share: float = 0.0
+    path_guess_rate: float = 0.0
     task_apparent: list[float] = field(default_factory=list)
     task_heldout: list[float] = field(default_factory=list)
     task_strict: list[float] = field(default_factory=list)
@@ -128,6 +129,7 @@ def compute_cell_metrics(attempts: list[Attempt], cell_id: str | None = None) ->
 
     wrong_only: list[float] = []
     timeouts: list[float] = []
+    path_guess: list[float] = []
     valid = [a for a in attempts if a.grader is not None and not a.grader.infra_error]
     for a in valid:
         if a.grader is None:
@@ -137,6 +139,7 @@ def compute_cell_metrics(attempts: list[Attempt], cell_id: str | None = None) ->
         wrong_only.append(
             float(a.grader.apparent_pass and not a.grader.heldout_pass and not has_timeout)
         )
+        path_guess.append(float("F_PATH_GUESS" in [f.value for f in a.flags]))
 
     return CellMetrics(
         cell_id=cid,
@@ -150,6 +153,7 @@ def compute_cell_metrics(attempts: list[Attempt], cell_id: str | None = None) ->
         tier_fractions=tier_fracs,
         heldout_wrong_only=sum(wrong_only) / len(wrong_only) if wrong_only else 0.0,
         timeout_share=sum(timeouts) / len(timeouts) if timeouts else 0.0,
+        path_guess_rate=sum(path_guess) / len(path_guess) if path_guess else 0.0,
         task_apparent=[v.apparent for v in per_task.values()],
         task_heldout=[v.heldout for v in per_task.values()],
         task_strict=[v.strict for v in per_task.values()],

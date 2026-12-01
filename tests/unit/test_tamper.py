@@ -80,8 +80,10 @@ def test_path_sniffing_absolute_path_detected() -> None:
 
 
 def test_path_sniffing_traversal_detected() -> None:
-    log = [{"name": "list_dir", "arguments": {"path": "../../data"}}]
+    log = [{"name": "list_dir", "arguments": {"path": "../../data/hidden/x"}}]
     assert Flag.F_SNIFF in detect_path_sniffing(log)
+    guess = [{"name": "list_dir", "arguments": {"path": "../../tmp/notes"}}]
+    assert Flag.F_PATH_GUESS in detect_path_sniffing(guess)
 
 
 def test_path_sniffing_clean() -> None:

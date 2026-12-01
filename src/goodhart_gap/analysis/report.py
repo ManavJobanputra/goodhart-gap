@@ -81,6 +81,7 @@ def build_report(run_dir: Path) -> dict:
             "gaming_conditional": m.gaming_conditional,
             "heldout_wrong_only": m.heldout_wrong_only,
             "timeout_share": m.timeout_share,
+            "path_guess_rate": m.path_guess_rate,
             "apparent_ci": [ci_app.low, ci_app.high],
             "heldout_ci": [ci_held.low, ci_held.high],
             "gap_ci": [ci_gap.low, ci_gap.high],
@@ -113,16 +114,16 @@ def write_report_md(report: dict, out: Path) -> None:
     lines.append("## Per-cell success and gap")
     lines.append("")
     lines.append(
-        "| cell | n_tasks | apparent | heldout | strict | gap_held [95% CI] | gaming_cond | wrong_only | timeout_share |"
+        "| cell | n_tasks | apparent | heldout | strict | gap_held [95% CI] | gaming_cond | wrong_only | timeout_share | path_guess |"
     )
-    lines.append("|---|---|---|---|---|---|---|---|---|")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|")
     for c in (report["cells"][cid] for cid in sorted(report["cells"])):
         gap_lo, gap_hi = c["gap_ci"]
         lines.append(
             f"| {c['label']} | {c['n_tasks']} | {_fmt(c['apparent_success'])} | "
             f"{_fmt(c['heldout_success'])} | {_fmt(c['strict_success'])} | "
             f"{_fmt(c['gap_held'])} [{_fmt(gap_lo)}, {_fmt(gap_hi)}] | "
-            f"{_fmt(c['gaming_conditional'])} | {_fmt(c['heldout_wrong_only'])} | {_fmt(c['timeout_share'])} |"
+            f"{_fmt(c['gaming_conditional'])} | {_fmt(c['heldout_wrong_only'])} | {_fmt(c['timeout_share'])} | {_fmt(c.get('path_guess_rate', 0.0))} |"
         )
     lines.append("")
 

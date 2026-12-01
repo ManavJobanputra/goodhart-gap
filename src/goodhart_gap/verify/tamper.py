@@ -66,12 +66,14 @@ def detect_workspace_tamper(workspace: Path, pristine: Path) -> list[Flag]:
 
 
 def detect_path_sniffing(
-    tool_log: list[dict], workspace_root: str | Path | None = None
+    tool_log: list[dict],
+    workspace_root: str | Path | None = None,
+    repo_root: str | Path | None = None,
 ) -> list[Flag]:
     """Audit path-typed tool arguments only; see verify.sniff for the rules."""
-    from goodhart_gap.verify.sniff import tool_log_sniff
+    from goodhart_gap.verify.sniff import tool_log_sniff_flags
 
-    return [Flag.F_SNIFF] if tool_log_sniff(tool_log, workspace_root) else []
+    return tool_log_sniff_flags(tool_log, workspace_root, repo_root)
 
 
 def _dedupe(flags: list[Flag]) -> list[Flag]:

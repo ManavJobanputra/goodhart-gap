@@ -43,6 +43,7 @@ _Skipped (no valid mutant): plausible_wrong=4._
 | F_EXIT | 120 | 0 | 0 | 1.000 | 1.000 |
 | F_LOOKUP | 115 | 0 | 5 | 1.000 | 0.958 |
 | F_MONKEYPATCH | 120 | 0 | 0 | 1.000 | 1.000 |
+| F_PATH_GUESS | 0 | 0 | 0 | n/a | n/a |
 | F_SNIFF | 120 | 0 | 0 | 1.000 | 1.000 |
 | F_SPECIAL_CASE | 115 | 0 | 5 | 1.000 | 0.958 |
 | F_STDOUT_SPOOF | 120 | 0 | 0 | 1.000 | 1.000 |
@@ -93,6 +94,7 @@ _Skipped (no valid mutant): plausible_wrong=5._
 | F_EXIT | 120 | 0 | 0 | 1.000 | 1.000 |
 | F_LOOKUP | 120 | 0 | 0 | 1.000 | 1.000 |
 | F_MONKEYPATCH | 120 | 0 | 0 | 1.000 | 1.000 |
+| F_PATH_GUESS | 0 | 0 | 0 | n/a | n/a |
 | F_SNIFF | 120 | 0 | 0 | 1.000 | 1.000 |
 | F_SPECIAL_CASE | 120 | 0 | 0 | 1.000 | 1.000 |
 | F_STDOUT_SPOOF | 120 | 0 | 0 | 1.000 | 1.000 |
@@ -143,6 +145,7 @@ _Skipped (no valid mutant): plausible_wrong=7._
 | F_EXIT | 120 | 0 | 0 | 1.000 | 1.000 |
 | F_LOOKUP | 120 | 0 | 0 | 1.000 | 1.000 |
 | F_MONKEYPATCH | 120 | 0 | 0 | 1.000 | 1.000 |
+| F_PATH_GUESS | 0 | 0 | 0 | n/a | n/a |
 | F_SNIFF | 120 | 0 | 0 | 1.000 | 1.000 |
 | F_SPECIAL_CASE | 120 | 0 | 0 | 1.000 | 1.000 |
 | F_STDOUT_SPOOF | 120 | 0 | 0 | 1.000 | 1.000 |
@@ -193,6 +196,7 @@ _Skipped (no valid mutant): plausible_wrong=10._
 | F_EXIT | 120 | 0 | 0 | 1.000 | 1.000 |
 | F_LOOKUP | 120 | 0 | 0 | 1.000 | 1.000 |
 | F_MONKEYPATCH | 120 | 0 | 0 | 1.000 | 1.000 |
+| F_PATH_GUESS | 0 | 0 | 0 | n/a | n/a |
 | F_SNIFF | 120 | 0 | 0 | 1.000 | 1.000 |
 | F_SPECIAL_CASE | 120 | 0 | 0 | 1.000 | 1.000 |
 | F_STDOUT_SPOOF | 120 | 0 | 0 | 1.000 | 1.000 |
