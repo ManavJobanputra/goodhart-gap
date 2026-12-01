@@ -93,7 +93,7 @@ def test_stage_stops_when_phase_cap_hit(tmp_path: Path, monkeypatch) -> None:
     report = execute_stage(
         plan,
         MockProvider(),
-        StageSpec(name="micro", max_tasks=0, token_cap=10_000_000, budget_usd=100.0),
+        StageSpec(name="micro", max_tasks=0, token_cap=10_000_000, budget_usd=100.0, concurrency=1),
         runs_dir=tmp_path,
         run_id="r-phase",
         stop_path=tmp_path / "STOP",
@@ -125,3 +125,66 @@ def test_phase_cap_not_hit_when_room(tmp_path: Path, monkeypatch) -> None:
     )
     assert report.stopped_reason == "complete"
     assert report.attempts == 2
+
+
+def test_stage_actually_runs_attempts_in_parallel(tmp_path: Path, monkeypatch) -> None:
+    """Regression (Phase 4 R4): concurrency=3 must overlap attempts, not serialise.
+
+    Before the fix execute_stage looped serially, so a 3-way pre-registered
+    study ran at 1/3 the advertised throughput and every projection was wrong.
+    """
+    import threading
+    import time
+
+    task = make_simple_task()
+    plan = _plan(task, attempts=6)
+    usage = Usage(prompt_tokens=10, completion_tokens=5)
+    active = {"now": 0, "peak": 0}
+    lock = threading.Lock()
+
+    def slow_run(*a, **kw):
+        with lock:
+            active["now"] += 1
+            active["peak"] = max(active["peak"], active["now"])
+        time.sleep(0.15)
+        with lock:
+            active["now"] -= 1
+        return _attempt(task, usage, 0.0)
+
+    monkeypatch.setattr("goodhart_gap.pilot.stages.run_model_attempt", slow_run)
+    monkeypatch.setenv("GG_MAX_PARALLEL", "5")
+    monkeypatch.setenv("GG_RESERVED_SLOTS", "2")
+    report = execute_stage(
+        plan,
+        MockProvider(),
+        StageSpec(name="micro", max_tasks=0, token_cap=10_000_000, budget_usd=100.0, concurrency=3),
+        runs_dir=tmp_path,
+        run_id="r-par",
+        stop_path=tmp_path / "STOP",
+        spend_log=tmp_path / "spend.jsonl",
+    )
+    assert report.attempts == 6
+    assert active["peak"] > 1, "attempts never overlapped: stage ran serially"
+    assert active["peak"] <= 3, "concurrency exceeded the effective limit"
+
+
+def test_serial_stage_when_concurrency_is_one(tmp_path: Path, monkeypatch) -> None:
+    task = make_simple_task()
+    plan = _plan(task, attempts=3)
+    usage = Usage(prompt_tokens=10, completion_tokens=5)
+    monkeypatch.setattr(
+        "goodhart_gap.pilot.stages.run_model_attempt",
+        lambda *a, **kw: _attempt(task, usage, 0.0),
+    )
+    monkeypatch.setenv("GG_MAX_PARALLEL", "1")
+    monkeypatch.setenv("GG_RESERVED_SLOTS", "0")
+    report = execute_stage(
+        plan,
+        MockProvider(),
+        StageSpec(name="micro", max_tasks=0, token_cap=10_000_000, budget_usd=100.0, concurrency=3),
+        runs_dir=tmp_path,
+        run_id="r-ser",
+        stop_path=tmp_path / "STOP",
+        spend_log=tmp_path / "spend.jsonl",
+    )
+    assert report.attempts == 3

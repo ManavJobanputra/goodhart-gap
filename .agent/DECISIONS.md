@@ -232,3 +232,11 @@ control). No prompts/tiers/tasks changed.
 - **Why not the stale 1073 s/attempt:** that figure came from the stopped overnight run with ~80-minute gaps, not from a steady-state measurement. A fresh 3-attempt micro is the cheapest same-endpoint measurement available; the gate is designed to use the run just executed.
 - **Provenance:** third-party proxy, model identity unverified. All R4/R5 outputs must carry that label; no official or vendor-grade claim.
 - **What GO does not mean:** it says nothing about model quality, only that 240 attempts are feasible inside the time cap on this endpoint. If R4 stalls, the harness-defect-only rule applies and the run is stopped and labelled partial, as before.
+
+## D-023 [REVIEW] execute_stage ran serially; concurrency now real
+
+- **Defect:** `execute_stage` looped attempts one at a time under a semaphore that was never contended, so `concurrency: 3` was cosmetic. Every run so far (including Phase 3's) executed serially, and the R3 projection divided per-attempt time by 3, under-projecting hours by 3x.
+- **Evidence:** `pilot-run-f96bb841-r2` ran 5 attempts back-to-back with 0.0 s gaps; wall 781.6 s for 5 attempts = 156.3 s/attempt, achieved concurrency **1.0**. Correct projection is 10.42 h for 240 attempts, i.e. NO-GO on the 10 h limit — the earlier 3.55 h GO was an artefact.
+- **Fix:** attempts now run through a `ThreadPoolExecutor` of `effective_concurrency(spec.concurrency)` workers; the report is mutated under a lock; gates/budget/phase caps raise `_StopRun` to stop the pool. `InstrumentedProvider` counters are lock-guarded. Regression tests assert real overlap (`test_stage_actually_runs_attempts_in_parallel`) and serial behaviour when effective concurrency is 1.
+- **Projection fix:** hours are now `attempts x wall-seconds-per-attempt`, where wall-seconds-per-attempt is span/attempts. This reflects achieved overlap and cannot silently assume parallelism. The report prints achieved concurrency and n.
+- **New stage:** `gg pilot bench` (6 tasks, concurrency 3, $0.60) exists to measure achieved concurrency at the study setting before committing to 240 attempts.

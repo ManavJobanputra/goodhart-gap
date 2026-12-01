@@ -240,6 +240,14 @@ def micro_cmd(
     _run_stage("micro", config or None)
 
 
+@pilot_app.command("bench")
+def bench_cmd(
+    config: str = typer.Option("", help="Committed experiment config (default: pilot.yaml)."),
+) -> None:
+    """Measure achieved concurrency and throughput at the study setting."""
+    _run_stage("bench", config or None)
+
+
 @pilot_app.command("smoke")
 def smoke_cmd() -> None:
     """10 tasks, capped at about 2M tokens."""

@@ -253,7 +253,7 @@ def test_stage_stops_at_budget_cap(tmp_path: Path, monkeypatch) -> None:
     report = execute_stage(
         plan,
         MockProvider(),
-        StageSpec(name="micro", max_tasks=0, token_cap=200_000, budget_usd=1.0),
+        StageSpec(name="micro", max_tasks=0, token_cap=200_000, budget_usd=1.0, concurrency=1),
         runs_dir=tmp_path,
         run_id="r",
         stop_path=tmp_path / "STOP",

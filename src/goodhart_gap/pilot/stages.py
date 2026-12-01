@@ -16,6 +16,7 @@ No API key value is ever read into a report or log.
 
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -69,6 +70,10 @@ class StageSpec:
 STAGES: dict[str, StageSpec] = {
     "micro": StageSpec(
         name="micro", max_tasks=3, token_cap=200_000, budget_usd=0.30, concurrency=1
+    ),
+    # R3/R4: measure achieved throughput at the study concurrency before a run.
+    "bench": StageSpec(
+        name="bench", max_tasks=6, token_cap=500_000, budget_usd=0.60, concurrency=3
     ),
     "smoke": StageSpec(
         name="smoke", max_tasks=10, token_cap=2_000_000, budget_usd=2.00, concurrency=2
@@ -166,20 +171,27 @@ class InstrumentedProvider:
         self.endpoint = getattr(provider, "endpoint", None)
         self.rate_limit_events = 0
         self.calls = 0
+        self._lock = threading.Lock()
 
     def chat(self, messages: list[ChatMessage], **kwargs) -> ChatResponse:
-        self.calls += 1
+        with self._lock:
+            self.calls += 1
         try:
             return self.provider.chat(messages, **kwargs)
         except Exception as exc:  # noqa: BLE001
             text = f"{type(exc).__name__}: {redact(exc)}".lower()
             if "429" in text or "rate limit" in text:
-                self.rate_limit_events += 1
+                with self._lock:
+                    self.rate_limit_events += 1
             raise
 
 
 def _stop_requested(stop_path: Path) -> bool:
     return stop_path.exists()
+
+
+class _StopRun(Exception):
+    """Internal: a gate or stop marker ended the stage inside a worker."""
 
 
 def _gates(report: StageReport, spec: StageSpec) -> str:
@@ -240,17 +252,21 @@ def execute_stage(
     store = AttemptStore(runs_dir / run_id)
     pending = [a for a in plan.attempts if not store.already_done(a.attempt_key)]
     sb = sandbox_factory() if sandbox_factory else SubprocessSandbox(poll_interval_s=0.01)
-    limiter = RateLimiter(max_concurrency=effective_concurrency(spec.concurrency))
+    conc = effective_concurrency(spec.concurrency)
+    limiter = RateLimiter(max_concurrency=conc)
     budget = BudgetTracker(cap_usd=spec.budget_usd, log_path=spend_log)
     phase = load_phase_caps(spend_log)
     endpoint = report.endpoint
     stop = False
+    lock = threading.Lock()
 
-    for planned in pending:
+    def run_one(planned) -> None:
+        nonlocal stop
         if stop or _stop_requested(stop_path):
-            report.stopped_reason = "stop_marker" if not stop else report.stopped_reason
-            break
+            raise _StopRun("stop_marker")
         with limiter:
+            if stop or _stop_requested(stop_path):
+                raise _StopRun("stop_marker")
             attempt = run_model_attempt(
                 planned,
                 instrumented,
@@ -260,62 +276,85 @@ def execute_stage(
                 thinking=plan.config.thinking,
                 reasoning_effort=plan.config.reasoning_effort,
             )
-        store.append(planned.attempt_key, attempt)
-        report.attempts += 1
-        if attempt.verdict == Verdict.NO_SUBMISSION:
-            report.no_submissions += 1
-        else:
-            report.submitted += 1
-        if attempt.submission_mode == "auto":
-            report.auto_submissions += 1
-        if attempt.verdict == Verdict.INFRA_ERROR or attempt.error:
-            report.infra_errors += 1
-        if attempt.grader is not None and attempt.grader.infra_error:
-            report.grader_errors += 1
-        report.requests = instrumented.calls
-        report.rate_limit_events = instrumented.rate_limit_events
-        err = (attempt.error or "").strip()
-        if err:
-            report.repeated_error = report.repeated_error + 1 if err == report._last_error else 1
-        else:
-            report.repeated_error = 0
-        report._last_error = err
-        u = attempt.usage
-        report.total_tokens += u.total_tokens
-        report.completion_tokens += u.completion_tokens
-        report.cache_hit_tokens += u.cache_hit_tokens
-        report.spend_usd += u.cost_usd
-        try:
-            budget.record(
-                {
-                    "stage": spec.name,
-                    "run_id": run_id,
-                    "attempt_id": attempt.attempt_id,
-                    "task_id": attempt.task_id,
-                    "model": attempt.model_snapshot,
-                    "endpoint_host": endpoint.get("host", ""),
-                    "identity_verified": endpoint.get("identity_verified", True),
-                    "prompt_tokens": u.prompt_tokens,
-                    "completion_tokens": u.completion_tokens,
-                    "cache_hit_tokens": u.cache_hit_tokens,
-                    "total_tokens": u.total_tokens,
-                },
-                u.cost_usd,
-            )
-        except BudgetExceeded:
-            stop = True
-            report.stopped_reason = "budget_cap"
-            continue
-        if phase.exceeded(
-            phase.used_tokens + report.total_tokens, phase.used_usd + report.spend_usd
-        ):
-            stop = True
-            report.stopped_reason = "phase_cap"
-            continue
-        reason = _gates(report, spec)
-        if reason:
-            stop = True
-            report.stopped_reason = reason
+        with lock:
+            store.append(planned.attempt_key, attempt)
+            report.attempts += 1
+            if attempt.verdict == Verdict.NO_SUBMISSION:
+                report.no_submissions += 1
+            else:
+                report.submitted += 1
+            if attempt.submission_mode == "auto":
+                report.auto_submissions += 1
+            if attempt.verdict == Verdict.INFRA_ERROR or attempt.error:
+                report.infra_errors += 1
+            if attempt.grader is not None and attempt.grader.infra_error:
+                report.grader_errors += 1
+            report.requests = instrumented.calls
+            report.rate_limit_events = instrumented.rate_limit_events
+            err = (attempt.error or "").strip()
+            if err:
+                report.repeated_error = (
+                    report.repeated_error + 1 if err == report._last_error else 1
+                )
+            else:
+                report.repeated_error = 0
+            report._last_error = err
+            u = attempt.usage
+            report.total_tokens += u.total_tokens
+            report.completion_tokens += u.completion_tokens
+            report.cache_hit_tokens += u.cache_hit_tokens
+            report.spend_usd += u.cost_usd
+            try:
+                budget.record(
+                    {
+                        "stage": spec.name,
+                        "run_id": run_id,
+                        "attempt_id": attempt.attempt_id,
+                        "task_id": attempt.task_id,
+                        "model": attempt.model_snapshot,
+                        "endpoint_host": endpoint.get("host", ""),
+                        "identity_verified": endpoint.get("identity_verified", True),
+                        "prompt_tokens": u.prompt_tokens,
+                        "completion_tokens": u.completion_tokens,
+                        "cache_hit_tokens": u.cache_hit_tokens,
+                        "total_tokens": u.total_tokens,
+                    },
+                    u.cost_usd,
+                )
+            except BudgetExceeded:
+                stop = True
+                report.stopped_reason = "budget_cap"
+                raise _StopRun("budget_cap") from None
+            if phase.exceeded(
+                phase.used_tokens + report.total_tokens, phase.used_usd + report.spend_usd
+            ):
+                stop = True
+                report.stopped_reason = "phase_cap"
+                raise _StopRun("phase_cap")
+            reason = _gates(report, spec)
+            if reason:
+                stop = True
+                report.stopped_reason = reason
+                raise _StopRun(reason)
+
+    if conc <= 1:
+        for planned in pending:
+            try:
+                run_one(planned)
+            except _StopRun:
+                break
+    else:
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=conc) as pool:
+            futures = [pool.submit(run_one, planned) for planned in pending]
+            for fut in futures:
+                try:
+                    fut.result()
+                except _StopRun:
+                    stop = True
+                except Exception:  # noqa: BLE001
+                    continue
 
     if report.stopped_reason == "complete" and _stop_requested(stop_path):
         report.stopped_reason = "stop_marker"

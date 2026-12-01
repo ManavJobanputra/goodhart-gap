@@ -82,6 +82,54 @@ def measure_seconds_per_attempt(run_dir: Path) -> float | None:
     return sum(durations) / len(durations)
 
 
+def measure_achieved(run_dir: Path) -> dict:
+    """Achieved throughput from wall-clock span, independent of claimed parallelism.
+
+    `seconds_per_attempt` here is wall span / attempts, which already reflects
+    however much the stage actually overlapped work. Dividing a per-attempt
+    duration by a configured concurrency would silently assume perfect
+    parallelism and under-project hours (the R4 bug).
+    """
+    path = run_dir / "attempts.jsonl"
+    out = {"seconds_per_attempt": None, "achieved_concurrency": None, "n_timed": 0}
+    if not path.exists():
+        return out
+    starts: list[datetime] = []
+    ends: list[datetime] = []
+    durations: list[float] = []
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        start, end = rec.get("started_at"), rec.get("finished_at")
+        if not start or not end:
+            continue
+        try:
+            s, e = datetime.fromisoformat(start), datetime.fromisoformat(end)
+        except ValueError:
+            continue
+        if e <= s:
+            continue
+        starts.append(s)
+        ends.append(e)
+        durations.append((e - s).total_seconds())
+    if not durations:
+        return out
+    span = (max(ends) - min(starts)).total_seconds()
+    n = len(durations)
+    out["n_timed"] = n
+    if span <= 0:
+        return out
+    per_attempt_wall = span / n
+    out["seconds_per_attempt"] = per_attempt_wall
+    mean_duration = sum(durations) / n
+    out["achieved_concurrency"] = round(mean_duration / per_attempt_wall, 3)
+    return out
+
+
 def project_hours(
     n_attempts: int, seconds_per_attempt: float, concurrency: int | None = None
 ) -> float:
@@ -105,17 +153,26 @@ def throughput_report(
     host = str(ep.get("host") or "")
     run_host = _run_host(run_dir) if run_dir.exists() else None
     same_endpoint = bool(host) and run_host is not None and run_host == host
-    seconds = measure_seconds_per_attempt(run_dir) if same_endpoint else None
+    achieved = measure_achieved(run_dir) if same_endpoint else {}
+    per_attempt = achieved.get("seconds_per_attempt")
     conc = max(1, concurrency if concurrency is not None else effective_concurrency(3))
-    hours = project_hours(n_attempts, seconds, conc) if seconds else None
+    # Wall rate already reflects achieved overlap, so hours = attempts x wall/attempt.
+    hours = (n_attempts * per_attempt / 3600.0) if per_attempt else None
     limit = max_projected_hours()
     return {
         "run_dir": str(run_dir),
         "endpoint": ep,
         "evidence_host": run_host,
         "same_endpoint": same_endpoint,
-        "seconds_per_attempt": seconds,
-        "attempts_per_hour": (3600.0 / seconds * conc) if seconds else None,
+        "seconds_per_attempt": per_attempt,
+        "mean_attempt_duration_s": (
+            achieved.get("seconds_per_attempt") * (achieved.get("achieved_concurrency") or 1)
+            if per_attempt
+            else None
+        ),
+        "achieved_concurrency": achieved.get("achieved_concurrency"),
+        "n_timed": achieved.get("n_timed", 0),
+        "attempts_per_hour": (3600.0 / per_attempt) if per_attempt else None,
         "concurrency": conc,
         "projected_attempts": n_attempts,
         "projected_hours": hours,
@@ -150,8 +207,9 @@ def format_throughput(report: dict) -> str:
             lines.append("  measured: no timed attempts yet (seconds/attempt unknown)")
     else:
         lines.append(
-            f"  measured: {secs:.1f}s/attempt, {rate:.1f} attempts/hour "
-            f"at concurrency {report['concurrency']}"
+            f"  measured: {secs:.1f}s of wall per attempt, {rate:.1f} attempts/hour "
+            f"(achieved concurrency {report.get('achieved_concurrency')}, "
+            f"n={report.get('n_timed')})"
         )
     if hours is None:
         lines.append(
@@ -162,6 +220,6 @@ def format_throughput(report: dict) -> str:
         verdict = "GO" if report["go"] else "NO-GO: endpoint too slow"
         lines.append(
             f"  projected: {hours:.2f}h for {report['projected_attempts']} attempts "
-            f"(limit {report['max_projected_hours']:.1f}h) -> {verdict}"
+            f"at the achieved rate (limit {report['max_projected_hours']:.1f}h) -> {verdict}"
         )
     return "\n".join(lines)
