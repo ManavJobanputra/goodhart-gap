@@ -240,3 +240,10 @@ control). No prompts/tiers/tasks changed.
 - **Fix:** attempts now run through a `ThreadPoolExecutor` of `effective_concurrency(spec.concurrency)` workers; the report is mutated under a lock; gates/budget/phase caps raise `_StopRun` to stop the pool. `InstrumentedProvider` counters are lock-guarded. Regression tests assert real overlap (`test_stage_actually_runs_attempts_in_parallel`) and serial behaviour when effective concurrency is 1.
 - **Projection fix:** hours are now `attempts x wall-seconds-per-attempt`, where wall-seconds-per-attempt is span/attempts. This reflects achieved overlap and cannot silently assume parallelism. The report prints achieved concurrency and n.
 - **New stage:** `gg pilot bench` (6 tasks, concurrency 3, $0.60) exists to measure achieved concurrency at the study setting before committing to 240 attempts.
+
+## D-024 [REVIEW] Bench GO at achieved concurrency 2.97
+
+- **Measurement:** `gg pilot bench --config configs/experiments/pilot2.yaml`, run `pilot-bench-7d0a4246`: 36 attempts (6 tasks x 6 cells), 36/36 submitted (3 auto), 0 infra, 0 grader errors, 0 rate limits, 390,979 tokens, $0.1485, wall 3124.26 s.
+- **Throughput:** 136.3 s wall per attempt, 26.4 attempts/hour, **achieved concurrency 2.97** (nominal 3). Projected 240 attempts = **9.09 h** at the 10 h limit -> GO, but with little headroom. A run that slows by >10% will trip the gate.
+- **Consequence:** if the study run exceeds the projection, the correct action is to stop and label it partial, not to raise `GG_MAX_PROJECTED_HOURS` after seeing the data.
+- **Outcomes are not evidence:** the bench's 30/36 GENUINE_PASS is a throughput probe on 6 tasks, not a study result, and is excluded from every pre-registered comparison.
