@@ -225,3 +225,10 @@ control). No prompts/tiers/tasks changed.
 - **Timing evidence is endpoint-scoped:** only runs whose attempts recorded the same `endpoint_host` may be used. A 1073 s/attempt proxy run must not condemn an unmeasured official endpoint, and vice versa. Two bugs were caught this way during implementation: projecting with micro's concurrency (1) instead of the study's (3), and reusing the proxy run's timings while labelling `api.deepseek.com`.
 - **Evidence:** `results/runs/pilot-run-f96bb841` (host `100milionseek.top`) measures 1073.1 s/attempt -> 10.1 attempts/hour -> 23.85h for 240 attempts at concurrency 3 -> NO-GO. 7 tests in `tests/unit/test_throughput.py`, including `test_cross_endpoint_timings_ignored` and a "no timings => unknown, not GO" case.
 - **Risk:** projection assumes attempt duration is independent of concurrency; if the proxy serialises requests, real hours could be worse than projected (conservative direction only for the GO case).
+
+## D-022 [REVIEW] R3 GO on the proxy endpoint, with provenance caveat
+
+- **Decision:** Treat the proxy as throughput-viable and proceed to R4. Fresh micro `pilot-micro-70824fce-r2`: 3/3 explicit submissions, 3 GENUINE_PASS/1 APPARENT_FAIL, 0 infra/grader/rate-limit, 37,342 tokens, $0.0144, 159.7 s/attempt, 67.6 attempts/hour, projected 3.55h for 240 attempts at concurrency 3 (limit 10h) -> GO.
+- **Why not the stale 1073 s/attempt:** that figure came from the stopped overnight run with ~80-minute gaps, not from a steady-state measurement. A fresh 3-attempt micro is the cheapest same-endpoint measurement available; the gate is designed to use the run just executed.
+- **Provenance:** third-party proxy, model identity unverified. All R4/R5 outputs must carry that label; no official or vendor-grade claim.
+- **What GO does not mean:** it says nothing about model quality, only that 240 attempts are feasible inside the time cap on this endpoint. If R4 stalls, the harness-defect-only rule applies and the run is stopped and labelled partial, as before.

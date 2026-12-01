@@ -378,3 +378,15 @@ Resume: R3 endpoint gate with throughput check (P3) — preflight/micro report h
 | decision | D-021 [REVIEW] | YES |
 
 Resume: R3 live attempt blocked — `DEEPSEEK_API_KEY` is unset in this shell, so preflight is NO-GO before any request. See `.agent/BLOCKERS.md` B-004.
+
+## Phase 4 (R3) — live gate result: GO
+
+| target | measured | met? |
+|---|---|---|
+| preflight (live) | GO, 1 request, host `100milionseek.top`, identity unverified | YES |
+| fresh micro | `pilot-micro-70824fce-r2`: 3/3 explicit, 0 infra/grader/rate-limit, 37,342 tok, $0.0144, 479.29s | YES |
+| measured throughput | 159.7 s/attempt -> 67.6 attempts/hour -> 3.55h for 240 @ conc 3 (limit 10h) | YES |
+| verdict | GO; `results/pilot2/endpoint_gate_r3.md`; D-022 [REVIEW] | YES |
+| defects fixed pre-study | micro concurrency projection bug; stale-run-id reuse (fresh ids now) | YES |
+
+Resume: R4 — launch pre-registered pilot2 detached with a fresh run id and record `results/pilot2/launch_v2.md`.
