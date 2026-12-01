@@ -124,6 +124,9 @@ class StageReport:
     endpoint: dict = field(default_factory=dict)
     run_id: str = ""
     duration_s: float = 0.0
+    seconds_per_attempt: float | None = None
+    projected_hours: float | None = None
+    max_projected_hours: float = 10.0
     _last_error: str = field(default="", repr=False)
 
     def as_dict(self) -> dict[str, Any]:
@@ -147,6 +150,9 @@ class StageReport:
             "endpoint": self.endpoint,
             "run_id": self.run_id,
             "duration_s": round(self.duration_s, 2),
+            "seconds_per_attempt": self.seconds_per_attempt,
+            "projected_hours": self.projected_hours,
+            "max_projected_hours": self.max_projected_hours,
         }
 
 
@@ -215,6 +221,8 @@ def execute_stage(
     stop_path: Path = STOP_PATH,
     sandbox_factory: Callable[[], Any] | None = None,
     spend_log: Path | None = SPEND_LOG,
+    projected_attempts: int | None = None,
+    projection_concurrency: int | None = None,
 ) -> StageReport:
     """Execute a plan through a provider with pilot gates. No network here."""
     from goodhart_gap.runner.cache import AttemptStore
@@ -312,7 +320,52 @@ def execute_stage(
     if report.stopped_reason == "complete" and _stop_requested(stop_path):
         report.stopped_reason = "stop_marker"
     report.duration_s = time.monotonic() - started
+    _apply_throughput_gate(
+        report,
+        spec,
+        runs_dir / run_id,
+        projected_attempts or len(plan.attempts),
+        projection_concurrency,
+    )
     return report
+
+
+def _apply_throughput_gate(
+    report: StageReport,
+    spec: StageSpec,
+    run_dir: Path,
+    projected_attempts: int,
+    projection_concurrency: int | None = None,
+) -> None:
+    """R3/P3: measure seconds/attempt and stop on a too-slow projection.
+
+    The projection always targets the *study* stage concurrency: a micro stage
+    runs serially, but pilot2 runs at the run-stage concurrency.
+    """
+    from goodhart_gap.pilot.throughput import throughput_report
+
+    conc = (
+        projection_concurrency
+        if projection_concurrency is not None
+        else effective_concurrency(STAGES["run"].concurrency)
+    )
+    measured = throughput_report(
+        run_dir,
+        n_attempts=projected_attempts,
+        concurrency=conc,
+        endpoint=report.endpoint,
+    )
+    report.seconds_per_attempt = measured["seconds_per_attempt"]
+    report.projected_hours = measured["projected_hours"]
+    report.max_projected_hours = measured["max_projected_hours"]
+    if (
+        measured["projected_hours"] is not None
+        and not measured["go"]
+        and report.stopped_reason in ("complete",)
+    ):
+        report.stopped_reason = "endpoint_too_slow"
+    elif measured["projected_hours"] is None:
+        report.projected_hours = None
 
 
 def preflight(
@@ -381,6 +434,9 @@ def format_report(report: StageReport) -> str:
         note = "model identity verified"
     lines = [
         f"stage={d['stage']} run_id={d['run_id']}",
+        f"  seconds/attempt={d.get('seconds_per_attempt')} "
+        f"projected_hours={d.get('projected_hours')} "
+        f"(limit {d.get('max_projected_hours')})",
         f"  attempts={d['attempts']} submitted={d['submitted']} "
         f"auto={d['auto_submissions']} no_submission={d['no_submissions']} "
         f"infra={d['infra_errors']} grader_err={d['grader_errors']}",

@@ -69,6 +69,11 @@ def preflight_cmd(
         f"${caps.remaining_usd:.2f}/${caps.max_usd:.2f} left; "
         f"concurrency={effective_concurrency(STAGES['run'].concurrency)}"
     )
+    from goodhart_gap.pilot.throughput import format_throughput
+
+    tp = _throughput_for_host(ep, STAGES["run"].concurrency)
+    console.print("[bold]throughput gate[/bold]")
+    console.print(format_throughput(tp))
     for reason in checks["reasons"]:
         console.print(f"  [red]{reason}[/red]")
     if not checks["go"]:
@@ -135,6 +140,39 @@ def _require_phase_cap(stage: str) -> None:
         raise typer.Exit(1)
 
 
+def _throughput_for_host(endpoint: dict, concurrency: int) -> dict:
+    """Timing evidence for this endpoint host only (R3: no cross-endpoint reuse)."""
+    from goodhart_gap.pilot.throughput import matching_runs, throughput_report
+
+    runs = Path("results/runs")
+    host = str(endpoint.get("host") or "")
+    candidates = matching_runs(runs, host)
+    chosen = (
+        max(candidates, key=lambda d: (d / "attempts.jsonl").stat().st_mtime)
+        if candidates
+        else runs / "(no same-endpoint run)"
+    )
+    return throughput_report(
+        chosen,
+        n_attempts=_projected_attempts("run"),
+        concurrency=concurrency,
+        endpoint=endpoint,
+    )
+
+
+def _projected_attempts(stage: str) -> int:
+    """R3/P3: projection target is the full study, not the stage's own tasks."""
+    study = Path("configs/experiments/pilot2.yaml")
+    if study.exists():
+        try:
+            from goodhart_gap.runner.plan import make_plan as _mk
+
+            return len(_mk(load_config(study)).attempts)
+        except Exception:  # noqa: BLE001
+            pass
+    return 240
+
+
 def _run_stage(stage: str, config_path: str | None = None) -> None:
     _require_isolation()
     _require_phase_cap(stage)
@@ -149,11 +187,32 @@ def _run_stage(stage: str, config_path: str | None = None) -> None:
         STAGES[stage],
         runs_dir=Path("results/runs"),
         run_id=f"pilot-{stage}-{plan.config.config_hash()[:8]}",
+        projected_attempts=_projected_attempts("run"),
+        projection_concurrency=STAGES["run"].concurrency,
     )
     _save_report(report)
     console.print(format_report(report))
+    from goodhart_gap.pilot.throughput import format_throughput, throughput_report
+
+    tp = throughput_report(
+        Path("results/runs") / report.run_id,
+        n_attempts=_projected_attempts("run"),
+        concurrency=STAGES["run"].concurrency,
+        endpoint=report.endpoint,
+    )
+    if not tp["same_endpoint"] and report.endpoint.get("host"):
+        # Fall back to a previous run measured on the same endpoint host.
+        fp = _throughput_for_host(report.endpoint, STAGES["run"].concurrency)
+        if fp["same_endpoint"]:
+            fp["run_dir"] = f"{tp['run_dir']} -> {fp['run_dir']}"
+            tp = fp
+    console.print("[bold]throughput gate[/bold]")
+    console.print(format_throughput(tp))
     if report.stopped_reason not in ("complete", "stop_marker"):
         console.print(f"[yellow]stage stopped early: {report.stopped_reason}[/yellow]")
+    if not tp["go"]:
+        console.print("[red]NO-GO: endpoint too slow[/red]")
+        raise typer.Exit(2)
 
 
 @pilot_app.command("micro")

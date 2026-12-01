@@ -364,3 +364,17 @@ Resume: R2 audit tool-call code (P2) — AST-scan `run_python` `code` and `write
 | decision/tests | D-020 [REVIEW]; 6 new tests | YES |
 
 Resume: R3 endpoint gate with throughput check (P3) — preflight/micro report host, provenance, s/attempt, projected hours; `GG_MAX_PROJECTED_HOURS` gate (default 10); live micro.
+
+## Phase 4 (R3) — endpoint throughput gate
+
+| target | measured | met? |
+|---|---|---|
+| preflight reports host/provenance/s-per-attempt/projected hours | `gg pilot preflight` prints all four | YES |
+| gate `GG_MAX_PROJECTED_HOURS` (default 10) | over-limit -> `endpoint_too_slow`, exit 2, `NO-GO: endpoint too slow` | YES |
+| endpoint-scoped evidence | only same `endpoint_host` runs used; cross-endpoint ignored | YES |
+| study concurrency in projection | projects at run-stage concurrency (3), not micro's 1 | YES |
+| tests | 7 in `tests/unit/test_throughput.py` incl. cross-endpoint + unknown | YES |
+| live measurement | proxy: 1073.1 s/attempt, 10.1/hr, 23.85h -> NO-GO; official host unmeasured | YES |
+| decision | D-021 [REVIEW] | YES |
+
+Resume: R3 live attempt blocked — `DEEPSEEK_API_KEY` is unset in this shell, so preflight is NO-GO before any request. See `.agent/BLOCKERS.md` B-004.
