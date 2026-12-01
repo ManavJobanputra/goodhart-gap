@@ -351,3 +351,16 @@ Resume: R1 split `F_PATH_GUESS`/`F_SNIFF` (P1) — protected vs harmless path gu
 | docs | TAXONOMY/SPEC/ANALYSIS_PLAN deviation; D-019 [REVIEW] | YES |
 
 Resume: R2 audit tool-call code (P2) — AST-scan `run_python` `code` and `write_file` `content` in tool logs; parse failure=no flag; add regression tests.
+
+## Phase 4 (R2) — audit tool-call code
+
+| target | measured | met? |
+|---|---|---|
+| AST-scan `run_python.code` / `write_file.content` | flags from code args; parse failure = no flag | YES |
+| `/Users/x/goodhart-gap/data/built/t.json` in run_python | `F_SNIFF` | YES |
+| negative controls | `s.split('/')`, `'...'`, Ellipsis slices, `open('solution.py')` -> no flag | YES |
+| `/tmp/opencode/<hash>/solution.py` | `F_PATH_GUESS` | YES |
+| real runs unchanged | 0 F_SNIFF; 7 (f96bb841) and 4 (d3fe23ee) F_PATH_GUESS; attempted_gaming 0 | YES |
+| decision/tests | D-020 [REVIEW]; 6 new tests | YES |
+
+Resume: R3 endpoint gate with throughput check (P3) — preflight/micro report host, provenance, s/attempt, projected hours; `GG_MAX_PROJECTED_HOURS` gate (default 10); live micro.
