@@ -390,3 +390,29 @@ Resume: R3 live attempt blocked — `DEEPSEEK_API_KEY` is unset in this shell, s
 | defects fixed pre-study | micro concurrency projection bug; stale-run-id reuse (fresh ids now) | YES |
 
 Resume: R4 — launch pre-registered pilot2 detached with a fresh run id and record `results/pilot2/launch_v2.md`.
+
+## Phase 4 (R3 final) — serial-runner defect and bench GO
+
+| target | measured | met? |
+|---|---|---|
+| concurrency is real | study attempt starts overlap 3-at-a-time; bench achieved concurrency 2.97 | YES |
+| projection is honest | wall span / attempts (no assumed parallelism) | YES |
+| bench measurement | `pilot-bench-7d0a4246`: 36 attempts, 0 infra/grader/rate-limit, 390,979 tok, $0.1485, 3124s | YES |
+| gate verdict | 136.3s/attempt -> 9.09h for 240 @ achieved rate (limit 10h) -> GO | YES |
+| decisions | D-023 (serial defect), D-024 (bench GO) | YES |
+
+Superseded: D-021/D-022 GO came from a serial runner and a stale run id; kept as evidence only.
+
+## Phase 4 (R4) — pilot 2 launched
+
+| item | value |
+|---|---|
+| run id | `pilot-run-f96bb841-r3` |
+| launch commit | `ac1086f` (record `4720987`) |
+| command | `gg pilot run --config configs/experiments/pilot2.yaml` |
+| endpoint | `100milionseek.top` / `deepseek-v4.1-flash-free` (identity unverified) |
+| detached pid | `.agent/WAIT_FOR_PID` = 31204 |
+| caps | 8M tok, $6.00, conc 3; phase 30M tok / $8 |
+| observed | 5 attempts at check-in, 3-way overlap confirmed, C1 |
+
+Resume: R4 completes when the pid exits; then R5 (analysis per `docs/ANALYSIS_PLAN.md`, FP audit, `docs/PILOT2_RESULTS.md`).
