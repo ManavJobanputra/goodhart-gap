@@ -4,9 +4,9 @@
 - Pre-registration: unchanged from Phase 3 commit `6767a1e`
   (`configs/experiments/pilot2.yaml`, `docs/ANALYSIS_PLAN.md`). No prompt,
   tier, task or knob was tuned after pre-registration.
-- Launch commit: `408298a`
-- Started: 2026-12-02T01:40:37+0530
-- Run store: `results/runs/pilot-run-f96bb841-r2/` (fresh run id; gitignored)
+- Launch commit: `ac1086f`
+- Started: 2026-12-02T02:40 (local)
+- Run store: `results/runs/pilot-run-f96bb841-r3/` (fresh run id; gitignored)
 - Config hash: `f96bb841` (pilot2.yaml with stage overrides concurrency=3,
   budget_usd=6.0)
 - Stage caps: `token_cap=8,000,000`, `budget_usd=6.00`, `concurrency=3`
@@ -20,17 +20,19 @@
 ## Why a new run id
 
 The Phase 3 store `pilot-run-f96bb841` is permanently excluded (D-017), and its
-first 8 attempts are quarantined (D-016). This run uses a fresh id so no old
-attempt can be counted, and so the R3 throughput measurement is of this run
-only.
+first 8 attempts are quarantined (D-016). Two short Phase 4 launches
+(`-r2`, 5 attempts) were stopped after D-023 established that the runner was
+serial; their attempts are also excluded. This run uses a fresh id so no old
+attempt can be counted, and so the throughput measurement is of this run only.
 
 ## Pre-launch evidence
 
 - `gg doctor`: isolation ENFORCED.
 - `gg pilot preflight`: GO, host `100milionseek.top`, identity unverified.
-- Fresh micro `pilot-micro-70824fce-r2`: 3/3 explicit submissions, 159.7
-  s/attempt, projected 3.55 h for 240 attempts at concurrency 3 — GO
-  (`results/pilot2/endpoint_gate_r3.md`, D-022).
+- `gg pilot bench --config configs/experiments/pilot2.yaml`, run
+  `pilot-bench-7d0a4246`: 36 attempts, achieved concurrency 2.97, 136.3 s wall
+  per attempt, projected 9.09 h for 240 attempts at concurrency 3 — GO
+  (`results/pilot2/endpoint_gate_r3.md`, D-024).
 
 ## Operating rules for this run
 
