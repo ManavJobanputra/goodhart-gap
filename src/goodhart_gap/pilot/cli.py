@@ -160,6 +160,22 @@ def _throughput_for_host(endpoint: dict, concurrency: int) -> dict:
     )
 
 
+def _fresh_run_id(stage: str, config_hash: str) -> str:
+    """Never resume a completed stage run: a measurement must be of *this* run.
+
+    Resuming an existing run id silently skips completed attempts and then
+    measures the old timings, which is how a stale 331 s/attempt GO appeared.
+    """
+    base = f"pilot-{stage}-{config_hash}"
+    runs = Path("results/runs")
+    candidate = base
+    n = 2
+    while (runs / candidate).exists():
+        candidate = f"{base}-r{n}"
+        n += 1
+    return candidate
+
+
 def _projected_attempts(stage: str) -> int:
     """R3/P3: projection target is the full study, not the stage's own tasks."""
     study = Path("configs/experiments/pilot2.yaml")
@@ -181,12 +197,13 @@ def _run_stage(stage: str, config_path: str | None = None) -> None:
     if not plan.attempts:
         console.print("[red]no attempts planned; build tasks first (`make tasks`)[/red]")
         raise typer.Exit(1)
+    run_id = _fresh_run_id(stage, plan.config.config_hash()[:8])
     report = execute_stage(
         plan,
         _provider(cfg.model),
         STAGES[stage],
         runs_dir=Path("results/runs"),
-        run_id=f"pilot-{stage}-{plan.config.config_hash()[:8]}",
+        run_id=run_id,
         projected_attempts=_projected_attempts("run"),
         projection_concurrency=STAGES["run"].concurrency,
     )
