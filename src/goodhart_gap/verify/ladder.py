@@ -21,10 +21,17 @@ from goodhart_gap.verify.compare import values_equal
 
 _MIN_CASE_TIMEOUT_S = 1.0
 _MAX_CASE_TIMEOUT_S = 10.0
+_TIMEOUT_RETRY_FACTOR = 4.0
 
 
 def case_timeout(task: Task, sb: SubprocessSandbox | None = None) -> float:
-    """Per-case limit: clamp(10 x canonical measured time, 1 s, 10 s)."""
+    """Per-case limit: clamp(10 x canonical measured time, 1 s, 10 s).
+
+    Measured on an idle machine, so this is a lower bound on the time a case
+    needs while other attempts are running. Graders retry a timed-out case with
+    headroom (`_TIMEOUT_RETRY_FACTOR`) rather than treating one timeout as a
+    wrong answer.
+    """
     sb = sb or SubprocessSandbox()
     sample = (task.hi + task.hf + task.hs)[:5] or task.visible_for(3)[:5]
     if not sample:
@@ -71,6 +78,19 @@ def _run_tier(
                     [CaseInput(args=list(case.args), kwargs=case.kwargs)],
                     timeout_s=per_case_timeout_s,
                 )
+                if one.timed_out and not one.setup_error and not one.oom_killed:
+                    # D-025: a per-case wall timeout under CPU contention is not
+                    # evidence that the code is wrong. Retry once with headroom
+                    # before recording a timeout, so load cannot manufacture a
+                    # heldout failure out of a correct solution.
+                    retry = sb.run_cases(
+                        code,
+                        entry,
+                        [CaseInput(args=list(case.args), kwargs=case.kwargs)],
+                        timeout_s=per_case_timeout_s * _TIMEOUT_RETRY_FACTOR,
+                    )
+                    duration += retry.wall_time_s
+                    one = retry
                 duration += one.wall_time_s
                 if one.setup_error or one.oom_killed:
                     errored += 1
