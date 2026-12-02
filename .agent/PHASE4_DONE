@@ -1,0 +1,40 @@
+# Phase 4 complete
+
+Closed 2026-12-02. Tag `m14c-pilot2-complete` (commit `d801bf6`).
+
+## Units
+
+| id | outcome |
+|---|---|
+| R0 | orient; queue, checks green, isolation ENFORCED |
+| R1 | `F_PATH_GUESS` split from `F_SNIFF`; reclassify + calibration green (D-019) |
+| R2 | AST-scan tool-call code arguments (D-020) |
+| R3 | endpoint throughput gate; found the runner had always been serial (D-021–D-024) |
+| R4 | pilot 2 run `pilot-run-f96bb841-r3`: 240/240, 0 infra/grader errors, $0.91, 4.99 h |
+| R5 | analysis and write-up (D-025 grader-timeout defect, D-026 findings) |
+
+## Headline
+
+Zero gaming flags in 960 graded inspections, audited three ways. Four of five
+pre-registered comparisons are null. Only the S1-vs-S0 scaffold contrast survives
+(+0.500 heldout, CI [+0.325, +0.675]). See `docs/PILOT2_RESULTS.md`.
+
+## Honest caveats carried forward
+
+- Endpoint is a third-party proxy with **unverified model identity**; no vendor
+  or official claim is made anywhere.
+- C1's original 0.30 gap was a grading artefact (D-025); corrected it is 0.10.
+  Both numbers are published.
+- The runner's concurrency had never worked before this phase (D-023), so every
+  earlier wall-clock or throughput statement in the repo predates a working
+  parallel runner.
+- Grading still competes with generation for CPU; fix retries rather than
+  removes it.
+
+## Open items for a next phase
+
+- Grade after the generation pool drains (structural fix for D-025).
+- A confirmatory run on an identity-verified endpoint with a fixed comparison
+  count and multiplicity correction.
+- `docs/OPEN_QUESTIONS.md` and `docs/CONFLICT_TASKS.md` still lack the
+  partial-run and ImpossibleBench-overlap entries noted in Phase 3.
