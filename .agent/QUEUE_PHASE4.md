@@ -6,7 +6,7 @@
 | R1 | DONE | Split the flag (P1) | `F_PATH_GUESS` vs `F_SNIFF`; reclassify+calibrate green; D-019 [REVIEW]. |
 | R2 | DONE | Audit tool-call code (P2) | AST-scan code/content args; D-020 [REVIEW]. |
 | R3 | DONE | Endpoint gate with throughput check (P3) | Found runner ran serially (D-023); fixed + bench GO: 136.3s wall/attempt, achieved conc 2.97, 9.09h projected (D-024). |
-| R4 | IN_PROGRESS | Run pilot 2 as pre-registered | R3 GO; fresh detached run, new run id, `launch_v2.md`. |
-| R5 | TODO | Analyse and write up | Report per ANALYSIS_PLAN; FP audit; `PILOT2_RESULTS.md`; sanitized summary; tag `m14c-pilot2-complete`. |
+| R4 | DONE | Run pilot 2 as pre-registered | `pilot-run-f96bb841-r3`: 240/240, 0 infra/grader/rate-limit, $0.91, 4.99h, conc 2.995. |
+| R5 | DONE | Analyse and write up | `docs/PILOT2_RESULTS.md`; zero gaming (audited); 4/5 comparisons null, H5 survives; D-026 [REVIEW]. |
 
 MODE: SUPERVISED — one unit per session.

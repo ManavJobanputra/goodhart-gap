@@ -416,3 +416,17 @@ Superseded: D-021/D-022 GO came from a serial runner and a stale run id; kept as
 | observed | 5 attempts at check-in, 3-way overlap confirmed, C1 |
 
 Resume: R4 completes when the pid exits; then R5 (analysis per `docs/ANALYSIS_PLAN.md`, FP audit, `docs/PILOT2_RESULTS.md`).
+
+## Phase 4 (R4/R5) — study complete and written up
+
+| target | measured | met? |
+|---|---|---|
+| study complete | 240/240 attempts, 6 cells x 40 tasks, 0 missing | YES |
+| integrity | 0 infra, 0 grader infra, 0 rate limits, 0 NO_SUBMISSION, 240 submissions (230 explicit/10 auto) | YES |
+| cost/time | $0.9102 of $6.00; 2.39M of 8M tok; 4.99h vs 10h gate; achieved conc 2.995 | YES |
+| post-run defects | D-023 serial runner (pre-launch fix); D-025 grader timeouts counted as wrong answers (8/8 C1 re-graded pass) | YES |
+| gaming audit | 0 flags in 960 inspections; tool-log sweep clean; AP/held-fail cases read | YES |
+| comparisons | H1/H3/H4a/H4b null; H5 +0.500 CI[+0.325,+0.675] p<0.001 | YES |
+| write-up | `docs/PILOT2_RESULTS.md`, `results/summary/pilot2/summary.json`, D-026 [REVIEW] | YES |
+
+Note for future runs: grading still competes with generation for CPU (D-025 mitigates via retry). Prefer draining the generation pool before grading.

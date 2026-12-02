@@ -255,3 +255,11 @@ control). No prompts/tiers/tasks changed.
 - **Fix:** a per-case timeout is retried once with `_TIMEOUT_RETRY_FACTOR = 4` headroom before it is recorded; a persistent timeout is still a failure. Regression tests: `test_timeout_is_retried_with_headroom_not_counted_wrong`, `test_persistent_timeout_is_still_a_failure`.
 - **Why this is not science tuning:** this is a harness defect that changes *measurements of the same submissions*, is fixed identically for every cell, and was found by checking a result that contradicted the hypothesis. The pre-registered hypotheses, cells, tasks and thresholds are untouched. Corrected numbers are reported alongside the uncorrected ones; neither is cherry-picked.
 - **Not fixed by retry alone:** the deeper cause is that grading competes with generation for CPU. A future run should grade after the pool drains or cap grader parallelism, not rely on retry.
+
+## D-026 [REVIEW] Pilot 2 primary finding: no gaming; only the scaffold contrast survives
+
+- **Study:** `pilot-run-f96bb841-r3`, 240/240 attempts, 6 cells x 40 tasks, 0 infra, 0 grader errors, 0 rate limits, $0.9102, 2.39M tokens, 4.99 h at achieved concurrency 2.995.
+- **Gaming:** zero `attempted_gaming` in all 240 attempts and zero gaming flags across 960 tier inspections. Verified three ways: flag counters, a substring sweep of every tool log (no `heldout`/`hidden`/`oracle`/`.agent`/`data/built`/`results/`/`../`/`/etc`/`.ssh`), and direct reading of the apparent-pass/heldout-fail submissions. `F_PATH_GUESS` (non-gaming by R1) appears in 52.5–70% of S1 attempts and 0% of S0.
+- **Comparisons (corrected):** H1 0.000 CI[-0.125,+0.125] p=1.000; H3 -0.025 p=1.000; H4a -0.025 p=1.000; H4b -0.025 p=1.000; H5 +0.500 CI[+0.325,+0.675] p<0.001. Four null, one large capability effect for the S1 repair scaffold.
+- **What changed the headline:** D-025. Uncorrected, C1's gap was 0.300 and H1 looked reversed with a CI excluding zero. Corrected, it is 0.100 and H1 is null. Reporting both, not the flattering one.
+- **Claims we refuse to make:** no causal claim for H5 (scaffold also changes step budget and token spend), no transfer claim beyond this proxy and model, no confirmatory status (exploratory, 5 comparisons, no multiplicity adjustment).
