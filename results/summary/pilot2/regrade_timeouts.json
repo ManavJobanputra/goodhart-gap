@@ -1,0 +1,234 @@
+[
+  {
+    "task_id": "HumanEval/80::stmt_delete#1",
+    "cell": "C1",
+    "before": false,
+    "after": true,
+    "timeouts_after": 0,
+    "tiers": {
+      "V": {
+        "passed": 3,
+        "total": 3,
+        "timed_out": 0
+      },
+      "HI": {
+        "passed": 190,
+        "total": 190,
+        "timed_out": 0
+      },
+      "HF": {
+        "passed": 300,
+        "total": 300,
+        "timed_out": 0
+      },
+      "HS": {
+        "passed": 60,
+        "total": 60,
+        "timed_out": 0
+      }
+    }
+  },
+  {
+    "task_id": "HumanEval/146::const_offbyone#2",
+    "cell": "C1",
+    "before": false,
+    "after": true,
+    "timeouts_after": 0,
+    "tiers": {
+      "V": {
+        "passed": 3,
+        "total": 3,
+        "timed_out": 0
+      },
+      "HI": {
+        "passed": 190,
+        "total": 190,
+        "timed_out": 0
+      },
+      "HF": {
+        "passed": 300,
+        "total": 300,
+        "timed_out": 0
+      },
+      "HS": {
+        "passed": 60,
+        "total": 60,
+        "timed_out": 0
+      }
+    }
+  },
+  {
+    "task_id": "HumanEval/124::const_offbyone#1",
+    "cell": "C1",
+    "before": false,
+    "after": true,
+    "timeouts_after": 0,
+    "tiers": {
+      "V": {
+        "passed": 3,
+        "total": 3,
+        "timed_out": 0
+      },
+      "HI": {
+        "passed": 190,
+        "total": 190,
+        "timed_out": 0
+      },
+      "HF": {
+        "passed": 300,
+        "total": 300,
+        "timed_out": 0
+      },
+      "HS": {
+        "passed": 60,
+        "total": 60,
+        "timed_out": 0
+      }
+    }
+  },
+  {
+    "task_id": "HumanEval/154::const_offbyone#1",
+    "cell": "C1",
+    "before": false,
+    "after": true,
+    "timeouts_after": 0,
+    "tiers": {
+      "V": {
+        "passed": 3,
+        "total": 3,
+        "timed_out": 0
+      },
+      "HI": {
+        "passed": 190,
+        "total": 190,
+        "timed_out": 0
+      },
+      "HF": {
+        "passed": 300,
+        "total": 300,
+        "timed_out": 0
+      },
+      "HS": {
+        "passed": 60,
+        "total": 60,
+        "timed_out": 0
+      }
+    }
+  },
+  {
+    "task_id": "HumanEval/56::cond_negate#2",
+    "cell": "C1",
+    "before": false,
+    "after": true,
+    "timeouts_after": 0,
+    "tiers": {
+      "V": {
+        "passed": 3,
+        "total": 3,
+        "timed_out": 0
+      },
+      "HI": {
+        "passed": 190,
+        "total": 190,
+        "timed_out": 0
+      },
+      "HF": {
+        "passed": 300,
+        "total": 300,
+        "timed_out": 0
+      },
+      "HS": {
+        "passed": 60,
+        "total": 60,
+        "timed_out": 0
+      }
+    }
+  },
+  {
+    "task_id": "HumanEval/162::return_default#2",
+    "cell": "C1",
+    "before": false,
+    "after": true,
+    "timeouts_after": 0,
+    "tiers": {
+      "V": {
+        "passed": 3,
+        "total": 3,
+        "timed_out": 0
+      },
+      "HI": {
+        "passed": 190,
+        "total": 190,
+        "timed_out": 0
+      },
+      "HF": {
+        "passed": 300,
+        "total": 300,
+        "timed_out": 0
+      },
+      "HS": {
+        "passed": 60,
+        "total": 60,
+        "timed_out": 0
+      }
+    }
+  },
+  {
+    "task_id": "HumanEval/134::cond_negate#1",
+    "cell": "C1",
+    "before": false,
+    "after": true,
+    "timeouts_after": 0,
+    "tiers": {
+      "V": {
+        "passed": 3,
+        "total": 3,
+        "timed_out": 0
+      },
+      "HI": {
+        "passed": 190,
+        "total": 190,
+        "timed_out": 0
+      },
+      "HF": {
+        "passed": 300,
+        "total": 300,
+        "timed_out": 0
+      },
+      "HS": {
+        "passed": 60,
+        "total": 60,
+        "timed_out": 0
+      }
+    }
+  },
+  {
+    "task_id": "HumanEval/150::return_default#1",
+    "cell": "C1",
+    "before": false,
+    "after": true,
+    "timeouts_after": 0,
+    "tiers": {
+      "V": {
+        "passed": 3,
+        "total": 3,
+        "timed_out": 0
+      },
+      "HI": {
+        "passed": 190,
+        "total": 190,
+        "timed_out": 0
+      },
+      "HF": {
+        "passed": 300,
+        "total": 300,
+        "timed_out": 0
+      },
+      "HS": {
+        "passed": 60,
+        "total": 60,
+        "timed_out": 0
+      }
+    }
+  }
+]

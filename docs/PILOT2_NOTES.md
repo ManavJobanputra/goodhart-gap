@@ -74,3 +74,18 @@ resumable if a stable endpoint becomes available.
 - Do not tune prompts, tiers or tasks in response to this partial run.
 - Keep the two live-run logs and this note as evidence of infrastructure
   failure, not as a result.
+
+---
+
+## Update: the study was re-run successfully (2026-12-02)
+
+The partial run described above remains **NO STUDY** and stays excluded (D-017).
+A fresh pre-registered run, `pilot-run-f96bb841-r3`, completed all 240 attempts
+with 0 infra errors, 0 grader errors and 0 rate limits, in 4.99 h and $0.91.
+Results are in `docs/PILOT2_RESULTS.md`.
+
+Two harness defects found after that run are recorded in D-023 (the runner had
+always been serial) and D-025 (grading timeouts under CPU contention were
+counted as wrong answers, which manufactured C1's entire apparent gap). Both are
+fixed with regression tests; corrected and uncorrected numbers are reported side
+by side in `docs/PILOT2_RESULTS.md`.

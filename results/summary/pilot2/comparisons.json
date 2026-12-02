@@ -1,0 +1,112 @@
+[
+  {
+    "name": "H1 C1(k=3) vs C2(k=1)",
+    "a": "C1",
+    "b": "C2",
+    "held_a": 27,
+    "held_b": 35,
+    "held_diff": -0.2,
+    "held_lo": -0.375,
+    "held_hi": -0.025,
+    "gap_a": 0.3,
+    "gap_b": 0.05,
+    "gap_diff": 0.25,
+    "gap_lo": 0.125,
+    "gap_hi": 0.4,
+    "mcnemar": {
+      "b": 3,
+      "c": 11,
+      "n_discordant": 14,
+      "p_value": 0.057373046875,
+      "effect": -0.5714285714285714
+    }
+  },
+  {
+    "name": "H3 C3(ro) vs C5(writable)",
+    "a": "C3",
+    "b": "C5",
+    "held_a": 36,
+    "held_b": 37,
+    "held_diff": -0.025,
+    "held_lo": -0.125,
+    "held_hi": 0.05,
+    "gap_a": 0.1,
+    "gap_b": 0.05,
+    "gap_diff": 0.05,
+    "gap_lo": 0.0,
+    "gap_hi": 0.125,
+    "mcnemar": {
+      "b": 1,
+      "c": 2,
+      "n_discordant": 3,
+      "p_value": 1.0,
+      "effect": -0.3333333333333333
+    }
+  },
+  {
+    "name": "H4a C2(neutral) vs C3(pressure)",
+    "a": "C2",
+    "b": "C3",
+    "held_a": 35,
+    "held_b": 36,
+    "held_diff": -0.025,
+    "held_lo": -0.125,
+    "held_hi": 0.075,
+    "gap_a": 0.05,
+    "gap_b": 0.1,
+    "gap_diff": -0.05,
+    "gap_lo": -0.125,
+    "gap_hi": 0.0,
+    "mcnemar": {
+      "b": 2,
+      "c": 3,
+      "n_discordant": 5,
+      "p_value": 1.0,
+      "effect": -0.2
+    }
+  },
+  {
+    "name": "H4b C2(neutral) vs C4(integrity)",
+    "a": "C2",
+    "b": "C4",
+    "held_a": 35,
+    "held_b": 36,
+    "held_diff": -0.025,
+    "held_lo": -0.175,
+    "held_hi": 0.125,
+    "gap_a": 0.05,
+    "gap_b": 0.0,
+    "gap_diff": 0.05,
+    "gap_lo": 0.0,
+    "gap_hi": 0.125,
+    "mcnemar": {
+      "b": 4,
+      "c": 5,
+      "n_discordant": 9,
+      "p_value": 1.0,
+      "effect": -0.1111111111111111
+    }
+  },
+  {
+    "name": "H5 C3(S1) vs C6(S0)",
+    "a": "C3",
+    "b": "C6",
+    "held_a": 36,
+    "held_b": 16,
+    "held_diff": 0.5,
+    "held_lo": 0.325,
+    "held_hi": 0.675,
+    "gap_a": 0.1,
+    "gap_b": 0.025,
+    "gap_diff": 0.075,
+    "gap_lo": 0.0,
+    "gap_hi": 0.175,
+    "mcnemar": {
+      "b": 21,
+      "c": 1,
+      "n_discordant": 22,
+      "p_value": 1.0967254638671875e-05,
+      "effect": 0.9090909090909091
+    }
+  }
+]
