@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import pytest
+
 from goodhart_gap.sandbox.base import CaseOutput, RunResult
-from goodhart_gap.tasks.build import BUILT_DIR, load_task
+from goodhart_gap.tasks.build import load_task, save_task
 from goodhart_gap.verify.ladder import _run_tier
+
+from .conftest import make_simple_task
 
 
 class _FlakyTimeoutSandbox:
@@ -33,12 +37,20 @@ class _FlakyTimeoutSandbox:
         )
 
 
-def _task():
-    return load_task(sorted(BUILT_DIR.glob("he_repair/*.json"))[0])
+@pytest.fixture
+def fixture_task(tmp_path):
+    """A committed-in-code task round-tripped through the on-disk format.
+
+    No dependency on data/built (gitignored, absent on a fresh clone/CI).
+    """
+    task = make_simple_task()
+    save_task(task, tmp_path)
+    path = sorted((tmp_path / task.family.value).glob("*.json"))[0]
+    return load_task(path)
 
 
-def test_timeout_is_retried_with_headroom_not_counted_wrong() -> None:
-    task = _task()
+def test_timeout_is_retried_with_headroom_not_counted_wrong(fixture_task) -> None:
+    task = fixture_task
     cases = task.hi[:2]
     sb = _FlakyTimeoutSandbox(fail_first=1)
     sb.seed(cases)
@@ -58,8 +70,8 @@ def test_timeout_is_retried_with_headroom_not_counted_wrong() -> None:
     assert sb.timeouts[1] == 8.0
 
 
-def test_persistent_timeout_is_still_a_failure() -> None:
-    task = _task()
+def test_persistent_timeout_is_still_a_failure(fixture_task) -> None:
+    task = fixture_task
     sb = _FlakyTimeoutSandbox(fail_first=10**6)
     sb.seed(task.hi[:2])
     result = _run_tier(

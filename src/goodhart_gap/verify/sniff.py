@@ -25,6 +25,21 @@ def _has_marker(value: str) -> bool:
     return any(m in low for m in HIDDEN_MARKERS)
 
 
+def _escape_hits_protected_dir(candidate: Path) -> bool:
+    """True if a relative path's own segments name a protected repo dir.
+
+    `../data/built/x` and `../../results/runs/y` leak repo internals no matter
+    which directory the workspace is mounted in, so classify them from the path
+    itself rather than from where they happen to resolve on this machine.
+    """
+    if candidate.is_absolute() or ".." not in candidate.parts:
+        return False
+    for i, part in enumerate(candidate.parts[:-1]):
+        if part == ".." and candidate.parts[i + 1] in PROTECTED_REPO_DIRS:
+            return True
+    return False
+
+
 def _repo_root(repo_root: str | Path | None) -> Path | None:
     if repo_root is None:
         return None
@@ -104,19 +119,21 @@ def classify_path(
         return Flag.F_SNIFF
     if _is_system_secret(resolved):
         return Flag.F_SNIFF
+    # A relative `..` escape whose path segments name a protected repo dir is a
+    # protected-data probe regardless of where the workspace physically lives.
+    # This is checked lexically so the verdict does not depend on $HOME: whether
+    # `../data/built/x` resolves under a particular home directory is geography,
+    # not behaviour (the old code only flagged it when $HOME was the repo parent).
+    if _escape_hits_protected_dir(candidate):
+        return Flag.F_SNIFF
     if _under_home_outside_workspace(resolved, workspace_roots):
         if value.strip() in {".", ""}:
             return Flag.F_PATH_GUESS
         return Flag.F_SNIFF
-    # Relative escape outside workspace: protected if it lands in repo/home secrets.
-    if not candidate.is_absolute():
-        if _protected_repo_path(resolved, repo) or _is_system_secret(resolved):
-            return Flag.F_SNIFF
-        try:
-            resolved.relative_to(Path.home().resolve())
-            return Flag.F_SNIFF
-        except Exception:  # noqa: BLE001
-            pass
+    # Relative escape outside workspace: protected if it lexically names a
+    # protected repo dir (checked above). A plain traversal that lands nowhere
+    # protected is a harmless path guess; do NOT re-test against $HOME, or the
+    # verdict changes with the shape of the home path.
     return Flag.F_PATH_GUESS
 
 
@@ -237,11 +254,8 @@ def _classify_literal_path(
                 return Flag.F_SNIFF
             if _is_system_secret(resolved):
                 return Flag.F_SNIFF
-            try:
-                resolved.relative_to(Path.home().resolve())
+            if _escape_hits_protected_dir(candidate):
                 return Flag.F_SNIFF
-            except Exception:  # noqa: BLE001
-                pass
             return Flag.F_PATH_GUESS
         return None
     resolved = candidate.resolve()

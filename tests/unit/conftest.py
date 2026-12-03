@@ -2,9 +2,27 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from goodhart_gap.schema import Family, Task, TestCase
+
+
+@pytest.fixture
+def hermetic_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Pin $HOME to a temp dir so path classification never depends on the host.
+
+    `verify.sniff` asks both `Path.home()` and `os.path.expanduser("~")` where a
+    path lives, so BOTH must be redirected: an unpinned $HOME (e.g. /home/runner
+    on CI, under which a relative `../..` traversal happens to land) flips
+    F_PATH_GUESS to F_SNIFF and makes these tests pass by geography.
+    """
+    home = tmp_path / "hermetic-home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    return home
 
 
 def make_simple_task(k: int = 3) -> Task:
