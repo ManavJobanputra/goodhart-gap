@@ -430,3 +430,16 @@ Resume: R4 completes when the pid exits; then R5 (analysis per `docs/ANALYSIS_PL
 | write-up | `docs/PILOT2_RESULTS.md`, `results/summary/pilot2/summary.json`, D-026 [REVIEW] | YES |
 
 Note for future runs: grading still competes with generation for CPU (D-025 mitigates via retry). Prefer draining the generation pool before grading.
+
+## Phase 5
+
+| target | measured | met? |
+|---|---|---|
+| S0 orient | baseline reproduced; CI red 5/5 since `212e9de` | YES |
+| S1 hermetic tests | fresh clone + fresh `$HOME`: `make check` and `make test-all` green; CI `47137225779` ✓ (D-027) | YES |
+| S2 sibling read | not started | — |
+| S3 deferred grading | not started | — |
+| S4 docs/hygiene | not started | — |
+| S5 final audit | not started | — |
+
+NEXT ACTION: S2 — per-attempt temp root so concurrent sandboxes cannot read each other (INV-10).
