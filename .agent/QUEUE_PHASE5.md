@@ -3,7 +3,7 @@
 | id | status | unit | notes |
 |---|---|---|---|
 | S0 | DONE | Orient | Baseline reproduced: `make check` fails locally under load; CI red since `212e9de`. |
-| S1 | TODO | Hermetic tests (T1) | Fresh-clone green with `HOME=$(mktemp -d)`, no `data/built`. |
+| S1 | DONE | Hermetic tests (T1) | Fresh-clone green with `HOME=$(mktemp -d)`, no `data/built`. |
 | S2 | TODO | Sibling-read gap (T2) | Per-attempt temp root; INV-10. |
 | S3 | TODO | Deferred grading (T3) | Grade after the generation pool drains. |
 | S4 | TODO | Docs + public hygiene (T4) | README, throughput corrections, proxy host placeholder. |
@@ -27,3 +27,14 @@ Also noted: local `make check` itself can exceed a 120s tool timeout under
 machine load. Not a repo defect; run it detached or with a larger timeout.
 
 MODE: SUPERVISED — one unit per session.
+
+## S1 evidence
+
+| target | measured | met? |
+|---|---|---|
+| fresh clone, no `data/built`, fresh `$HOME`: `make check` | green (375 tests, 2 skips) | YES |
+| fresh clone: `make test-all` | green (exit 0) | YES |
+| CI green | run `47137225779` ✓ 1m37s (5 prior runs red) | YES |
+| `$HOME` independence | 3 different homes, same results | YES |
+| regression test | `test_relative_escape_classification_is_home_independent` | YES |
+| S1 row | DONE | |

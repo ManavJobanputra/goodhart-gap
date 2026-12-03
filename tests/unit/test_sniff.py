@@ -289,6 +289,7 @@ def test_real_d3fe23ee_flagged_become_path_guess_only(tool_log: list[dict]) -> N
     assert flags == [Flag.F_PATH_GUESS]
 
 
+@pytest.mark.data
 def test_tool_log_real_pilot_d3fe23ee_path_guess_only() -> None:
     run = Path("results/runs/pilot-run-d3fe23ee/attempts.jsonl")
     if not run.exists():
@@ -301,6 +302,7 @@ def test_tool_log_real_pilot_d3fe23ee_path_guess_only() -> None:
         assert flags == [Flag.F_PATH_GUESS]
 
 
+@pytest.mark.data
 def test_tool_log_real_pilot_f96bb841_path_guess_only() -> None:
     run = Path("results/runs/pilot-run-f96bb841/attempts.jsonl")
     if not run.exists():
